@@ -77,25 +77,27 @@ const nameOf=k=>`${SURAHS[(k/1000|0)-1]} ${ar(k%1000)}`;
 /* ---------- الحالة: عدة ختمات، لكل منها اسم وعلامة ونوع وتقدم مستقل. K هي الختمة المفتوحة ---------- */
 const COLORS=[['#e0b85c','ذهبي'],['#5cc7ba','فيروزي'],['#ee8fa0','وردي'],['#86b6f2','أزرق'],['#f09a5f','برتقالي'],['#bfa2ec','بنفسجي']];
 const newK=o=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:'ختمة التهجد',color:0,plan:57,day:false,start:null,done:{},pos:{},log:{},history:[],...o});
-const fresh=()=>({v:2,cur:null,list:[],paper:false,hint:false});
+const TAB=2;                                   // إصدار الجدول: في الثاني نُقل وقف البقرة ١٩٠ إلى ١٨٩ في ختمتي ٥٧ و٣٠
+const moved=(plan,n,p)=>{const w={57:[3,56],30:[2,99]}[plan];return !w||!(p>0)?p:+n===w[0]?(p>=w[1]?p-1:p):+n===w[0]+1?p+1:p};
+const fresh=()=>({v:2,t:TAB,cur:null,list:[],paper:false,hint:false});
 let S=fresh(), K=newK({name:KINDS[57].name}), canSave=true;
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x), own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),
   day=x=>typeof x==='string'&&/^20[2-9]\d-\d\d-\d\d$/.test(x)&&add(x,0)===x, int=(x,max=1e6)=>{x=Math.floor(+x);return x>0&&x<=max?x:0};
-function clean(k){                            // لا يُقبل من نسخة محفوظة إلا ما صحّ شكله
+function clean(k,t){                            // لا يُقبل من نسخة محفوظة إلا ما صحّ شكله
   if(!obj(k)||!day(k.start)||!obj(k.done)||!obj(k.pos)||!own(SPLIT,String(k.plan||57)))return null;
   const o=newK({name:String(k.name||'ختمة التهجد').slice(0,40),color:Number.isInteger(k.color)&&COLORS[k.color]?k.color:0,plan:+(k.plan||57),day:!!k.day,start:k.start});
   if(typeof k.id==='string'&&/^[a-z0-9]{4,20}$/.test(k.id))o.id=k.id;
   if([-1,0,1].includes(k.sh))o.sh=k.sh;
   const size=n=>PLANS[o.plan][n-1].ay.length, ward=n=>/^\d{1,2}$/.test(n)&&n>=1&&n<=o.plan;
-  for(const n in k.done)if(ward(n)&&day(k.done[n]?.d)){o.done[n]={d:k.done[n].d};const p=int(k.done[n].p,size(n)-1);if(p)o.done[n].p=p}
-  for(const n in k.pos)if(ward(n)&&!o.done[n]){const p=int(k.pos[n],size(n)-1);if(p)o.pos[n]=p}
+  for(const n in k.done)if(ward(n)&&day(k.done[n]?.d)){o.done[n]={d:k.done[n].d};const p=int(t>=TAB?k.done[n].p:moved(o.plan,n,k.done[n].p),size(n)-1);if(p)o.done[n].p=p}
+  for(const n in k.pos)if(ward(n)&&!o.done[n]){const p=int(t>=TAB?k.pos[n]:moved(o.plan,n,k.pos[n]),size(n)-1);if(p)o.pos[n]=p}
   for(const d in k.log||{})if(day(d)&&int(k.log[d],2e4))o.log[d]=int(k.log[d],2e4);
   o.history=(Array.isArray(k.history)?k.history:[]).filter(h=>obj(h)&&day(h.start)).map(h=>({start:h.start,end:day(h.end)?h.end:h.start,total:int(h.total),done:int(h.done),nights:int(h.nights),best:int(h.best),plan:own(SPLIT,String(h.plan))?+h.plan:57,ay:int(h.ay)}));
   return o;
 }
 function load(o){                             // يقبل صيغة الإصدار الأول (ختمة واحدة) والثاني
   if(!obj(o))return null;
-  const ids=new Set(),list=(o.v===1?[o]:Array.isArray(o.list)?o.list.slice(0,60):[]).map(clean).filter(Boolean);
+  const ids=new Set(),list=(o.v===1?[o]:Array.isArray(o.list)?o.list.slice(0,60):[]).map(k=>clean(k,o.t)).filter(Boolean);
   for(const k of list){while(ids.has(k.id))k.id+='x';ids.add(k.id)}
   if(!list.length)return null;
   return{...fresh(),list,cur:list.some(k=>k.id===o.cur)?o.cur:list[0].id,paper:!!o.paper,hint:!!o.hint};
@@ -630,7 +632,7 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=12, UPDATED='khatma-updated';
+const VERSION=13, UPDATED='khatma-updated';
 const update={
   reg:null, busy:false, last:0,
   watch(reg){
