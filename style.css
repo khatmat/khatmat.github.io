@@ -99,7 +99,7 @@ dialog input:not([type=radio]),dialog textarea{background:var(--deep);border:1px
 /* المصحف */
 #reader{position:fixed;inset:0;z-index:10;display:grid;grid-template-rows:auto minmax(0,1fr) auto;--pg:#081d16;--pi:#f3ead5;--pc:#e0b85c;background:var(--pg);color:var(--pi);padding-top:var(--st)}
 #reader.paper{--pg:#fcf7e9;--pi:#17130b;--pc:#8a5f0c;color-scheme:light}
-#reader header{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center;height:48px;font-size:14px}
+#reader header{display:grid;grid-template-columns:48px 1fr 44px 48px;align-items:center;text-align:center;height:48px;font-size:14px}
 #reader header p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #reader header svg{width:24px;height:24px;vertical-align:middle}
 #r-pages{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;outline:0}
@@ -218,3 +218,6 @@ button:disabled{opacity:.5;cursor:default}
 #upd:not([hidden])~#app{padding-top:18px}
 .btn{display:grid;place-items:center;text-align:center;text-decoration:none;color:inherit}
 .gold.btn{color:var(--on-gold)}
+#r-flag{opacity:.6;padding:0}#reader header #r-flag svg{width:20px;height:20px}
+.small{font-size:14px}
+dialog .card{padding:6px 16px;min-height:46px}

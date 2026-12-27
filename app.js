@@ -238,6 +238,7 @@ function viewStats(){
   <section class="sec"><h2>العمل دون نت</h2><div id="net" class="net" style="margin:0"></div><button class="line" data-act="help">طريقة التثبيت على الهاتف</button></section>
   <section class="sec"><h2>نسخة احتياطية</h2><p class="soft">إنجازك في كل الختمات محفوظ على هذا الهاتف وحده. انسخ الرمز واحفظه إن أردت نقله إلى هاتف آخر.</p><div class="two"><button class="line" data-act="backup">نسخ الرمز</button><button class="line" data-act="restore">استعادة</button></div></section>
   ${offline.on?`<section class="sec"><h2>التحديثات</h2><p class="soft">النسخة ${ar(VERSION)}. يظهر إشعار أعلى التطبيق عند صدور نسخة جديدة وأنت متصل بالإنترنت.</p><button class="line" data-act="check">البحث عن تحديث</button></section>`:''}
+  <section class="sec"><h2>المشكلات والمقترحات</h2><p class="soft">وجدت خطأ في صفحة أو مشكلة في التطبيق، أو عندك فكرة تنفع غيرك؟ اكتب لنا.</p><button class="line" data-act="mail">أبلغ عن مشكلة أو اقترح</button></section>
   <section class="sec"><h2>هذه الختمة</h2><p class="soft">${free()?'ختمة حرة من الفاتحة إلى الناس، بلا عدد محدد ولا موعد':`${KINDS[K.plan].name}: ${cnt(K.plan,'','','أوراد','وردًا')}، بمتوسط ${nAya(avgA(K.plan))} في الورد`}</p><div class="mid">${hadith(K.plan)}</div><button class="line" data-act="edit">تغيير الاسم والعلامة والوقت</button><button class="line" data-act="reset">إعادة الختمة من أولها</button><button class="line red" data-act="del">حذف الختمة</button></section>`;
 }
 const histV=()=>K.history.slice().reverse().map(h=>`<div class="hist"><span>${dateD(h.start)}${h.done<h.plan?' <span class="soft">لم تكتمل</span>':''}</span><b>${h.done<h.plan?h.plan===FREE?ar(Math.floor(h.ay/6236*100))+'٪':`${ar(h.done)} من ${ar(h.plan)}`:nLay(h.total)}</b></div>`).join('');
@@ -295,7 +296,7 @@ function viewHelp(){
     ?`<p>ابدأ ختمتك من داخل التطبيق المثبّت، لأن الآيفون يحفظ إنجازه منفصلًا عن سفاري. وإن بدأت في سفاري فانقل إنجازك من «إنجازي» بنسخ الرمز ثم استعادته داخل التطبيق.</p><p>حذف الأيقونة من الشاشة الرئيسية يحذف الإنجاز معها، فانسخ الرمز قبل ذلك.</p>`
     :`<p>لا تمسح «بيانات المواقع» من إعدادات المتصفح، فإن مسحها يحذف الإنجاز والمصحف المحفوظ. واحتفظ بنسخة من رمز إنجازك من «إنجازي».</p>`}
   <p>إن فتحت الرابط من واتساب أو غيره ولم تجد خيار التثبيت، فافتحه في ${helpOS==='ios'?'سفاري':'كروم'} مباشرة.</p>
-  <button class="line" data-act="copy">نسخ الرابط لإرساله إلى غيرك</button></section>`;
+  <button class="line" data-act="copy">نسخ الرابط لإرساله إلى غيرك</button><button class="line" data-act="mail">لم ينجح التثبيت؟ اكتب لنا</button></section>`;
 }
 let toastT;
 function toast(msg,undo){
@@ -353,6 +354,7 @@ const acts={
     const u=undoable();setPos(1,posAtPage(Math.round(+$('#f-n',d).value)));render();toast('سُجّل موضعك',u)})},
   help(){tab='help';try{history.replaceState(null,'','#install')}catch{}render();scrollTo(0,0)},
   back(){go('home')},
+  mail(){mail.open()},
   move(){const u=MOVED+'#import='+encodeURIComponent(encode());ask(`<h2>انتقل التطبيق إلى رابط جديد</h2><p dir="ltr" style="text-align:center;font-weight:600">${new URL(MOVED).host}</p>
     <p>${iOS?'على الآيفون: انسخ الرمز، ثم افتح الرابط الجديد وثبّت التطبيق منه، ثم اختر «استعادة نسخة محفوظة» والصقه.':'اضغط الزر فيُفتح الرابط الجديد ومعه إنجازك. ثم ثبّت التطبيق من هناك، واحذف القديم.'}</p>
     ${iOS?`<button type="button" class="gold" data-act="mcopy">نسخ الرمز</button><a class="line btn" href="${MOVED}" target="_blank" rel="noopener">افتح الرابط الجديد</a>`:`<a class="gold btn" href="${esc(u)}" target="_blank" rel="noopener">انقل إنجازي وافتح الجديد</a><button type="button" class="line" data-act="mcopy">نسخ الرمز</button>`}
@@ -519,6 +521,7 @@ function placeOther(ayah){                    // تسجيل الآية نفسه�
 const turn=d=>{const t=rp.children[Math.max(0,Math.min(R.list.length-1,R.i+d))];rp.style.scrollBehavior='smooth';t?.scrollIntoView({inline:'center',block:'nearest'})};
 addEventListener('keydown',e=>{if(rd.hidden||dlg.open)return;if(e.key==='ArrowLeft')turn(1),e.preventDefault();if(e.key==='ArrowRight')turn(-1),e.preventDefault();if(e.key==='Escape')closeReader()});
 $('#r-close').onclick=()=>closeReader();
+$('#r-flag').onclick=()=>mail.open('page',R.list[R.i],R.sel);
 $('#r-paper').onclick=()=>{S.paper=!S.paper;save();rd.classList.toggle('paper',S.paper)};
 addEventListener('resize',()=>{if(rd.hidden)return;const i=R.i;rp.style.scrollBehavior='auto';rp.children[i]?.scrollIntoView({inline:'center',block:'nearest'});for(const j of[i,i+1,i-1])if(R.list[j])draw(j)});
 let lock=null;                               // إبقاء الشاشة مضاءة أثناء القراءة
@@ -526,8 +529,58 @@ async function wake(on){try{if(on&&!lock){lock=await navigator.wakeLock.request(
 let shown=tonight();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!rd.hidden)wake(true);else if(tonight()!==shown){shown=tonight();render()}});
 
+/* ---------- البلاغات والمقترحات: تصل بالبريد عبر Web3Forms. المفتاح عام بطبيعته ولا يتيح إلا الإرسال ---------- */
+const mail={
+  URL:'https://api.web3forms.com/submit', KEY:'529aa26f-9bc2-4f13-8448-f0bcb600a96f', BOX:'khatma-outbox', busy:false, draft:{},
+  TYPES:[['bug','مشكلة في التطبيق'],['idea','اقتراح'],['page','خطأ في صفحة من المصحف']],
+  box(){try{const b=JSON.parse(localStorage.getItem(this.BOX));return Array.isArray(b)?b:[]}catch{return[]}},
+  keep(b){try{localStorage.setItem(this.BOX,JSON.stringify(b));return true}catch{return false}},
+  device(){
+    const u=navigator.userAgent,v=(re,n)=>{const m=u.match(re);return m?n+' '+m[1]:''};
+    const os=iOS?v(/OS (\d+[_\d]*) like/,'iOS').replace(/_/g,'.')||'iPadOS':/Android/.test(u)?v(/Android ([\d.]+)/,'Android')||'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'macOS':'Linux';
+    const br=v(/SamsungBrowser\/(\d+)/,'Samsung')||v(/CriOS\/(\d+)/,'Chrome')||v(/FxiOS\/(\d+)/,'Firefox')||v(/Firefox\/(\d+)/,'Firefox')||v(/EdgA?\/(\d+)/,'Edge')||v(/Chrome\/(\d+)/,'Chrome')||v(/Version\/([\d.]+).*Safari/,'Safari')||'?';
+    return`${os}, ${br}, ${innerWidth}×${innerHeight}${standalone()?', installed':''}`;
+  },
+  open(type,page,ayah){
+    const d=this.draft,t=type||d.type||'bug',info=this.device();
+    ask(`<h2>أبلغ أو اقترح</h2><fieldset><legend>نوع الرسالة</legend>${this.TYPES.map(([k,l])=>`<label class="card"><input type="radio" name="mt" value="${k}" ${k===t?'checked':''}><span>${l}</span></label>`).join('')}</fieldset>
+      <div class="in" id="m-pw" ${t==='page'?'':'hidden'}><label for="m-p">رقم الصفحة</label><input id="m-p" type="number" inputmode="numeric" min="1" max="604" value="${page||d.page||''}"></div>
+      <label for="m-t">رسالتك</label><textarea id="m-t" rows="3" maxlength="3000" required placeholder="اكتب ما حدث أو ما تقترحه">${esc(d.text||'')}</textarea>
+      <label for="m-e">بريدك إن أردت ردًا (اختياري)</label><input id="m-e" type="email" dir="ltr" autocomplete="email" value="${esc(d.email||'')}">
+      <p class="soft small">يُرفق مع رسالتك: النسخة ${ar(VERSION)}، <bdi dir="ltr">${esc(info)}</bdi>${ayah?`، ${nameOf(ayah)}`:''}. ولا يُرسل شيء من إنجازك.</p>
+      <p id="f-e" class="soft" role="alert"></p><button class="gold">إرسال</button><button type="button" class="line" data-no>إلغاء</button>`,x=>{
+        const g=this.read(x);if(!g.text){$('#f-e',x).textContent='اكتب رسالتك أولًا.';return false}
+        if(g.type==='page'&&!(g.page>=1&&g.page<=604)){$('#f-e',x).textContent='اكتب رقم الصفحة بين ١ و٦٠٤.';return false}
+        const label=this.TYPES.find(q=>q[0]===g.type)[1],lines=[g.text,'','———',`النوع: ${label}`];
+        if(g.type==='page')lines.push(`الصفحة: ${g.page}`);if(ayah)lines.push(`الآية: ${SURAHS[(ayah/1000|0)-1]} ${ayah%1000}`);
+        lines.push(`النسخة: ${VERSION}`,`الجهاز: ${info}`,`كُتبت: ${new Date().toLocaleString('en-GB')}`);
+        const m={subject:`ختمة: ${g.type==='page'?'خطأ في صفحة '+g.page:label}`,from_name:APP,message:lines.join('\n')};if(g.email)m.email=g.email;
+        const b=this.box();b.push({m,n:0});if(!this.keep(b)){$('#f-e',x).textContent='تعذّر حفظ الرسالة على هذا المتصفح.';return false}
+        this.draft={email:g.email};this.flush(true);
+      });
+    const sync=()=>{this.draft=this.read(dlg);$('#m-pw',dlg).hidden=this.draft.type!=='page'};
+    $('form',dlg).addEventListener('input',sync);
+  },
+  read:x=>({type:$('[name=mt]:checked',x).value,page:Math.round(+$('#m-p',x).value)||0,text:$('#m-t',x).value.trim(),email:$('#m-e',x).value.trim()}),
+  async flush(say){                            // ما لم يُرسل يبقى محفوظًا ويُعاد إرساله عند عودة الاتصال
+    if(this.busy||!this.box().length)return;
+    if(!navigator.onLine){if(say)toast('حُفظت رسالتك، وتُرسل عند عودة الإنترنت');return}
+    this.busy=true;let sent=0,left=false;
+    while(this.box().length){
+      const first=this.box()[0];let ok=false;
+      try{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+        const q=await fetch(this.URL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:this.KEY,...first.m}),signal:c.signal});clearTimeout(t);
+        ok=q.ok&&(await q.json()).success===true}catch{}
+      const b=this.box();if(ok){b.shift();sent++;this.keep(b)}else{b[0].n++;if(b[0].n>20)b.shift();this.keep(b);left=true;break}
+    }
+    this.busy=false;
+    if(sent&&!left)toast('وصلت رسالتك، جزاك الله خيرًا');else if(left&&say)toast('تعذّر الإرسال الآن. رسالتك محفوظة ويُعاد إرسالها لاحقًا');
+  }
+};
+addEventListener('online',()=>mail.flush());
+
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=10, UPDATED='khatma-updated';
+const VERSION=11, UPDATED='khatma-updated';
 const update={
   reg:null, busy:false, last:0,
   watch(reg){
@@ -602,7 +655,7 @@ addEventListener('online',()=>{if(offline.on&&offline.state==='wait'&&!navigator
   if(location.hash==='#install')tab='help';
   const imp=location.hash.match(/^#import=(.+)$/);
   if(imp)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-  render();offline.start();
+  render();offline.start();mail.flush();
   if(imp)try{
     const n=decode(decodeURIComponent(imp[1])),x=n.list.length;
     ask(`<h2>نقل إنجازك</h2><p>${n.list.map(k=>`${esc(k.name)}: ${using(k,()=>free()?ar(pct())+'٪':`${ar(doneCount())} من ${ar(k.plan)}`)}`).join('<br>')}</p>${S.list.length?'<p class="soft">سيحل محل الإنجاز المسجل هنا الآن.</p>':''}<button class="gold">${x>1?'انقل الختمات':'انقل الختمة'}</button><button type="button" class="line" data-no>إلغاء</button>`,()=>{S=n;bind();save();tab='home';render();scrollTo(0,0);toast('نُقل إنجازك كاملًا');navigator.storage?.persist?.().catch(()=>{})});
