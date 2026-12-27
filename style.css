@@ -164,7 +164,7 @@ summary{color:var(--gold);min-height:44px;line-height:44px;cursor:pointer}
 .ln .mk{position:relative;opacity:1;color:var(--m)}
 .paper .ln .mk{color:color-mix(in srgb,var(--m) 55%,#2b1c00)}
 .ln .mk::after{content:'';position:absolute;top:calc(50% - 1.02em);inset-inline-end:.3em;width:.34em;height:.5em;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
-.chips [data-act=add]{position:sticky;inset-inline-end:0;background:var(--bg);color:var(--gold)}
+.chips [data-act=add]{position:sticky;inset-inline-end:0;box-shadow:0 0 0 20px var(--bg);clip-path:inset(0 0 0 -20px);background:var(--bg);color:var(--gold)}
 .chips+.done{margin-top:18px}
 .start p,.done p{text-wrap:balance}
 button:disabled{opacity:.5;cursor:default}
@@ -221,3 +221,8 @@ button:disabled{opacity:.5;cursor:default}
 #r-flag{opacity:.6;padding:0}#reader header #r-flag svg{width:20px;height:20px}
 .small{font-size:14px}
 dialog .card{padding:6px 16px;min-height:46px}
+
+body{overflow-wrap:anywhere}
+body::before{content:'';position:fixed;inset:0 0 auto;height:var(--st);background:var(--bg);z-index:2}
+.chips button span{max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+.start .net{text-align:center}
