@@ -249,7 +249,7 @@ function viewTable(){
   return`${chips()}<h1 style="font-size:32px">جدول ${esc(K.name)}</h1><p class="soft">اضغط الورد لقراءته، والنجمة لتسجيل إتمامه.</p>
   ${c>4?`<button class="link jump" data-act="jump">انتقل إلى الورد ${ar(c)}</button>`:'<div class="jump"></div>'}`+
   PL().map((w,i)=>{const n=i+1,d=K.done[n],q=d?0:posOf(n);
-    return`<div class="row ${n===c?'now':''}" id="n${n}"><b>${ar(n)}</b><button class="open" data-act="read" data-n="${n}">${[w.a,w.b].filter(Boolean).join('، ')}<small>${d?`تمّت ${laylaD(d.d)}`:q?`قرأت ${ar(q)} من ${nAya(len(n))}`:nAya(len(n))}</small></button>
+    return`<div class="row ${n===c?'now':''}" id="n${n}"><b>${ar(n)}</b><button class="open" data-act="read" data-n="${n}">${[w.a,w.b].filter(Boolean).join('، ')}<small>${nAya(len(n))}، ${nPg(pagesOf(n).length)}</small>${d?`<small>تمّت ${laylaD(d.d)}</small>`:q?`<small>قرأت ${nAyat(q)}</small>`:''}</button>
     <button class="chk" data-act="toggle" data-n="${n}" aria-pressed="${!!d}" aria-label="إتمام الورد ${ar(n)}">${star('',0)}</button></div>`}).join('');
 }
 function sums(){
@@ -632,7 +632,7 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=13, UPDATED='khatma-updated';
+const VERSION=14, UPDATED='khatma-updated';
 const update={
   reg:null, busy:false, last:0,
   watch(reg){
