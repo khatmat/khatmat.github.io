@@ -252,3 +252,14 @@ ul.news{margin:0;padding-inline-start:20px;display:grid;gap:10px;text-align:star
 /* لا تحديد للنصوص: لمسها يفتح بحث جوجل ويشغل عن القراءة. ويبقى التحديد في خانات الكتابة والرموز */
 html{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 input,textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+
+/* الحديث تحت النوع المختار، وفي شاشة الورد بعد إتمامه */
+.why{text-align:center;padding:2px 8px 10px}
+.why .hadith{font-size:21px;line-height:1.8}
+.why p{margin:0;font-size:13.5px;text-wrap:balance}
+.why{scroll-margin:16px 0 24px}
+.why.now{padding:4px 0 22px}
+.why.now .hadith{font-size:23px}
+.start .mihrab svg{width:clamp(16px,4.6vw,22px);height:clamp(16px,4.6vw,22px)}
+.start{gap:14px}
+@media (max-height:720px){.start .mihrab svg{width:12px;height:12px}.start .mihrab .big svg{width:30px;height:30px}}

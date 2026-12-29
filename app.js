@@ -201,7 +201,9 @@ $('#inst-x').onclick=()=>hideBanner(14);
 
 const LEAST={57:100,30:200,6:1000}, nLayin2=n=>cnt(n,'','','ليالٍ','ليلة');
 const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس على ترتيب المصحف، بهدف يومي تحدده أو بلا هدف':`${nAya(LEAST[p])} فأكثر كل ليلة، نحو ${nPg(avgP(p))}.<br>مدتها ${nLayin2(p)}`}</small></span></label>`;
-const planPick=on=>`<fieldset><legend>نوع الختمة</legend><div class="pair" role="group" aria-label="${PAIR}"><p><b>${PAIR}</b><small>تقرأ كل ليلة من أول المصحف ومن آخره حتى يلتقي الطرفان. اختر مقدارها:</small></p>${ORDER.filter(p=>p!==FREE).map(p=>planCard(p,p===on)).join('')}</div>${planCard(FREE,on===FREE)}</fieldset>`;
+const planPick=on=>`<fieldset><legend>نوع الختمة</legend><div class="pair" role="group" aria-label="${PAIR}"><p><b>${PAIR}</b><small>تقرأ كل ليلة من أول المصحف ومن آخره حتى يلتقي الطرفان. اختر مقدارها:</small></p>${ORDER.filter(p=>p!==FREE).map(p=>planCard(p,p===on)+`<div class="why" data-why="${p}" ${p===on?'':'hidden'}>${hadith(p)}</div>`).join('')}</div>${planCard(FREE,on===FREE)}</fieldset>`;
+// الحديث يظهر تحت النوع المختار مباشرة، في شاشة البداية وفي نافذة «+ ختمة»
+document.addEventListener('change',e=>{if(e.target.name==='plan')for(const x of e.target.closest('fieldset').querySelectorAll('[data-why]')){x.hidden=x.dataset.why!==e.target.value;if(!x.hidden)requestAnimationFrame(()=>x.scrollIntoView({block:'nearest'}))}});
 const beginT=()=>free()?'ابدأ الختمة المرتبة':'ابدأ من '+layla(tonight());
 // حقلان متصلان: ما يُكتب في أحدهما يظهر مقابله في الآخر، والمكتوب آخرًا هو الهدف الثابت
 const goalForm=(g,on,R=604)=>`<fieldset class="goal" data-r="${R}" data-m="${g?g.t:''}" ${on?'':'hidden'}><legend>الهدف (اختياري)</legend><div class="gf"><label>صفحات كل يوم<input type="number" inputmode="numeric" data-g="p" value="${g?.t==='p'?g.n:''}"></label><label>أيام الختم<input type="number" inputmode="numeric" data-g="d" value="${g?.t==='d'?g.n:''}"></label></div><p class="soft" role="status"></p></fieldset>`;
@@ -229,8 +231,7 @@ function viewStart(){
   ${inst}<div class="go"><button class="gold" data-act="begin" id="s-b">${beginT()}</button>
   <button class="line" data-act="add">اسم آخر، أو بدأتُ من قبل</button>
   <button class="link" style="text-align:center" data-act="restore">استعادة نسخة محفوظة</button></div>
-  ${offline.on?'<div id="net" class="net" style="margin:0"></div>':''}
-  <div id="s-h">${hadith(K.plan)}</div></div>`;
+  ${offline.on?'<div id="net" class="net" style="margin:0"></div>':''}</div>`;
 }
 const chips=()=>`<div class="chips" role="group" aria-label="الختمات">${S.list.map(k=>`<button data-act="pick" data-id="${k.id}" ${kc(k)} aria-pressed="${k===K}">${ribbon}<span>${esc(k.name)}</span><small>${k.plan===FREE?ar(using(k,pct))+'٪':`${ar(Object.keys(k.done).length)}/${ar(k.plan)}`}</small></button>`).join('')}<button data-act="add">+ ختمة</button></div>`;
 function paceView(p){
@@ -250,6 +251,7 @@ function viewHome(){
   return`<div class="top"><h1>${APP}</h1><p class="soft">${esc(laylaD(p.t))}</p></div>${chips()}
   <section class="hero"><div><p>${p.now?`أتممت ورد ${W().now}، وبعده`:'الورد'}</p><span class="n">${ar(n)}</span><p class="soft">من ${cnt(K.plan,'','','أوراد','وردًا')}</p></div>
   <button class="mihrab" data-act="table" aria-label="أنجزت ${ar(p.D)} من ${ar(K.plan)}، افتح الجدول">${mihrab()}</button></section>
+  ${p.now?`<section class="why now">${hadith(K.plan)}</section>`:''}
   <section class="wird"><dl>${w.a?`<div><dt>من بداية المصحف</dt><dd>${w.a}</dd></div>`:''}${w.b?`<div><dt>من نهاية المصحف</dt><dd>${w.b}</dd></div>`:''}</dl>
   <p class="soft">${nAya(L)}، ${nPg(pg)}${short(n)?'. وتتم المئة باحتساب الفاتحة':''}</p>
   ${i?`<div class="pos"><p>بلغتَ ${nameOf(w.ay[i-1])}، وبقي ${nAya(L-i)}</p><div class="bar"><i style="width:${i/L*100}%"></i></div></div>`:''}
@@ -393,7 +395,7 @@ const undoable=()=>{const was=JSON.stringify(S);return()=>{S=JSON.parse(was);bin
 function finish(n){
   const u=undoable();setPos(n,len(n));
   if(!current()){tab='home';render();scrollTo(0,0);toast('سُجّل إتمام الختمة',u);return}
-  render();toast(`سُجّل إتمام الورد ${ar(n)}`,u);
+  render();if(tab==='home')scrollTo(0,0);toast(`سُجّل إتمام الورد ${ar(n)}`,u);
 }
 const dlg=$('#dlg');
 function ask(html,ok){
@@ -492,7 +494,7 @@ const acts={
 function go(t){if(tab==='help'&&t!=='help')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   tab=t;render();scrollTo(0,0)}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#import='))return location.reload();if(location.hash==='#install'&&tab!=='help'&&rd.hidden)acts.help()});
-app.addEventListener('change',e=>{if(e.target.name==='plan'&&!K.start){K.plan=+e.target.value;K.day=free();$('#s-m').innerHTML=mihrab();$('#s-h').innerHTML=hadith(K.plan);$('#s-b').textContent=beginT();const g=$('.goal',app);g.hidden=!free();goalLive(g)}});
+app.addEventListener('change',e=>{if(e.target.name==='plan'&&!K.start){K.plan=+e.target.value;K.day=free();$('#s-m').innerHTML=mihrab();$('#s-b').textContent=beginT();const g=$('.goal',app);g.hidden=!free();goalLive(g)}});
 app.addEventListener('input',e=>{if(e.target.dataset.g)goalLive(e.target.closest('.goal'),e.target.dataset.g)});
 app.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.goto!==undefined)openReader(1,Math.max(1,Math.min(604,Math.round(+$('#g-p').value))))});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const q=`[data-act="${b.dataset.act}"]`+['n','id','os'].map(k=>b.dataset[k]?`[data-${k}="${b.dataset[k]}"]`:'').join('');
@@ -697,9 +699,10 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=20, UPDATED='khatma-updated', SEEN='khatma-seen';
+const VERSION=21, UPDATED='khatma-updated', SEEN='khatma-seen';
 // أهم ما يعني القارئ في كل نسخة. تُعرض بعد التحديث من النسخة التي كان عليها
 const CHANGES=[
+  [21,'الحديث يظهر تحت نوع الختمة عند اختياره، وفي شاشة الورد بعد إتمامه.'],
   [20,'لمس النصوص أثناء القراءة لا يفتح بحث جوجل، والرقم الجديد في الخانات يحل محل القديم.'],
   [19,'صار اسم التطبيق «ختمات»، وفيه نوعان: «ختمة البداية والنهاية» بمقاديرها الثلاثة، و«ختمة مرتبة».'],
   [18,'ملفات صفحات المصحف كما نشرها أصحابها دون أي تعديل، ويفحص التطبيق بصمة كل صفحة قبل حفظها.'],
