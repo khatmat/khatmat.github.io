@@ -412,6 +412,11 @@ function ask(html,ok){
   $('form',dlg).onsubmit=e=>{e.preventDefault();if(ok(dlg,e.submitter)!==false)dlg.close()};
   goalLive($('.goal',dlg));dlg.showModal();
 }
+// أول لمسة لخانة فيها رقم سابق تحدده كله، فيحل المكتوب محله ولا يُضاف إليه. واللمسة الثانية تضع المؤشر للتعديل
+const over=e=>e.type==='number'||(e.id==='f-m'&&isKind(e.value.trim()));
+document.addEventListener('click',e=>{const t=e.target;if(t.tagName==='INPUT'&&over(t)&&t.value&&!t.dataset.sel){t.dataset.sel=1;t.select()}});
+document.addEventListener('input',e=>{if(e.target.tagName==='INPUT')e.target.dataset.sel=1});
+document.addEventListener('focusout',e=>{if(e.target.dataset?.sel)delete e.target.dataset.sel});
 // يعيد false إن كان الهدف غير صحيح، ويضع المؤشر في حقله
 const goalRead=root=>{const b=$('.goal',root);if(!b||b.hidden)return null;const q=goalOf(b);if(q.err){goalLive(b);$(`[data-g=${b.dataset.m}]`,b).focus();return false}return q.goal||null};
 const whenForm=d=>`<fieldset class="when2"><legend>متى تقرؤها؟</legend><label class="card"><input type="radio" name="when" value="n" ${d?'':'checked'}><span>قيام الليل<small>ما تقرؤه قبل منتصف الليل وبعده يُحسب لليلة نفسها</small></span></label><label class="card"><input type="radio" name="when" value="d" ${d?'checked':''}><span>في أي وقت<small>ليلًا أو نهارًا، دفعة واحدة أو على فترات طوال اليوم</small></span></label></fieldset>`;
@@ -450,7 +455,7 @@ const acts={
   del(){ask(`<h2>حذف «${esc(K.name)}»</h2><p>يُحذف تقدمها (${free()?ar(pct())+'٪':`${ar(doneCount())} من ${ar(K.plan)}`}) وختماتها السابقة من هذا الهاتف.</p><button class="gold">حذف الختمة</button><button type="button" class="line" data-no>إلغاء</button>`,()=>{
     const u=undoable(),n=K.name;S.list=S.list.filter(k=>k!==K);S.cur=null;bind();save();tab=S.list.length?tab:'home';render();scrollTo(0,0);toast(`حُذفت «${n}»`,u)})},
   read(b){openReader(+b.dataset.n,+b.dataset.p||0)},
-  page(){ask(`<h2>حدّد موضعك</h2><label for="f-n">${PGL}</label><input id="f-n" type="number" inputmode="numeric" min="1" max="604" value="${ayPage.get(PL()[0].ay[posOf(1)])[0]}" required><p class="soft">يُحسب ما قبلها مقروءًا. يفيدك هذا إن قرأت من مصحف آخر.</p><p id="f-e" class="soft" role="alert"></p><button class="gold">حفظ الموضع</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
+  page(){ask(`<h2>حدّد موضعك</h2><label for="f-n">${PGL}</label><input id="f-n" type="number" inputmode="numeric" min="1" max="604" required><p class="soft">موضعك الآن صفحة ${ar(pageOf(posOf(1)))}. اكتب الصفحة الجديدة، ويُحسب ما قبلها مقروءًا. يفيدك هذا إن قرأت من مصحف آخر.</p><p id="f-e" class="soft" role="alert"></p><button class="gold">حفظ الموضع</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
     const u=undoable();setPos(1,posAtPage(Math.round(+$('#f-n',d).value)));render();toast('سُجّل موضعك',u)})},
   goal(){const R=605-pageOf(posOf(1)-(K.log[tonight()]||0)),g=K.goal&&(K.goal.t==='p'?{t:'p',n:Math.min(R,K.goal.n)}:{t:'d',n:Math.min(R,Math.max(1,diff(K.goal.end,tonight())+1))});ask(`<h2>هدف القراءة</h2><p class="soft">الباقي من المصحف ${nPg(R)}${K.log[tonight()]?`، ومنها ما قرأته ${W().now}`:''}. تغيير الهدف لا يمس موضعك ولا سجلك.</p>${goalForm(g,true,R)}<button class="gold">حفظ الهدف</button>${K.goal?'<button class="line" value="none" formnovalidate>القراءة بلا هدف</button>':''}<button type="button" class="line" data-no>إلغاء</button>`,(d,b)=>{
     const u=undoable(),n=b?.value==='none'?null:goalRead(d);if(n===false)return false;goalSet(K,n);save();render();toast(n?'حُفظ الهدف':'أُزيل الهدف، وبقي موضعك وسجلك',u)})},
@@ -692,9 +697,10 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=19, UPDATED='khatma-updated', SEEN='khatma-seen';
+const VERSION=20, UPDATED='khatma-updated', SEEN='khatma-seen';
 // أهم ما يعني القارئ في كل نسخة. تُعرض بعد التحديث من النسخة التي كان عليها
 const CHANGES=[
+  [20,'لمس النصوص أثناء القراءة لا يفتح بحث جوجل، والرقم الجديد في الخانات يحل محل القديم.'],
   [19,'صار اسم التطبيق «ختمات»، وفيه نوعان: «ختمة البداية والنهاية» بمقاديرها الثلاثة، و«ختمة مرتبة».'],
   [18,'ملفات صفحات المصحف كما نشرها أصحابها دون أي تعديل، ويفحص التطبيق بصمة كل صفحة قبل حفظها.'],
   [16,'توسيط أسماء السور والبسملات، وإزالة تشويش على كلمة في الصفحة ٥٧٩.'],
