@@ -2,7 +2,7 @@
 @font-face{font-family:Amiri;font-weight:700;src:url(f/amiri-arabic-700-normal.woff2);font-display:swap}
 @font-face{font-family:Plex;font-weight:400;src:url(f/ibm-plex-sans-arabic-arabic-400-normal.woff2);font-display:swap}
 @font-face{font-family:Plex;font-weight:600;src:url(f/ibm-plex-sans-arabic-arabic-600-normal.woff2);font-display:swap}
-@font-face{font-family:Sura;src:url(f/sura.woff2);font-display:block}
+@font-face{font-family:Sura;src:url(f/QPC1BSML.ttf);font-display:block}
 
 :root{color-scheme:dark;--bg:#0b2a20;--deep:#071d16;--field:#123b2d;--line:#24523f;--ink:#f5eedd;--soft:#b4c6b8;--gold:#e0b85c;--k:#e0b85c;--on-gold:#1d1503;
   --sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}

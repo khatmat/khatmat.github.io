@@ -1,6 +1,6 @@
 'use strict';
 /* ختمة البداية والنهاية — كل البيانات تُحفظ على الهاتف في localStorage تحت المفتاح KEY */
-const APP='ختمة البداية والنهاية', KEY='khatma-bidaya-nihaya-v2', OLD='tahajjud-khatma-v1', CACHE='mushaf-v2', NEWER={270:2,579:2}, FONT=(p,old)=>`f/p${String(p).padStart(3,'0')}${NEWER[p]&&!old?'-'+NEWER[p]:''}.woff2`;      // NEWER: صفحات استُبدل ملف خطها بملف quran.com كما هو
+const APP='ختمة البداية والنهاية', KEY='khatma-bidaya-nihaya-v2', OLD='tahajjud-khatma-v1', CACHE='mushaf-v3', PREV='mushaf-v2', MB=48, FONT=p=>`f/p${String(p).padStart(3,'0')}${p===254?'-2':''}.woff2`;      // ملفات رسم المصحف كما نشرها أصحابها دون أي تعديل، وبصماتها في data/mushaf-sha256.txt
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -362,7 +362,7 @@ const ICON={
 const UA=navigator.userAgent, inApp=/FBAN|FBAV|Instagram|WhatsApp|Snapchat|TikTok|musical_ly|Twitter|; wv\)/i.test(UA), samsung=/SamsungBrowser/i.test(UA), android=/Android/i.test(UA);
 let helpOS=iOS?'ios':'android';
 const en=t=>`<bdi class="en" dir="ltr">${t}</bdi>`;
-const LAST=[['save','افتح التطبيق من أيقونته الجديدة <strong>وأنت متصل بالإنترنت</strong>، وانتظر حتى يكتمل حفظ المصحف (نحو ٣٤ ميغابايت).'],['plane','فعّل وضع الطيران وافتح التطبيق للتأكد. إن ظهرت لك صفحات المصحف فقد تم التثبيت.']];
+const LAST=[['save','افتح التطبيق من أيقونته الجديدة <strong>وأنت متصل بالإنترنت</strong>، وانتظر حتى يكتمل حفظ المصحف (نحو ٤٨ ميغابايت).'],['plane','فعّل وضع الطيران وافتح التطبيق للتأكد. إن ظهرت لك صفحات المصحف فقد تم التثبيت.']];
 const STEPS={
   ios:[['المتصفح سفاري',[['share',`اضغط زر المشاركة. فإن لم تجده فاضغط زر القائمة بجوار عنوان الموقع (⋯ أو ما يقابله) ثم «مشاركة» ${en('Share')}.`],['add',`مرّر القائمة واختر «إضافة إلى الشاشة الرئيسية» ${en('Add to Home Screen')}. فإن لم تجدها فمرّر إلى آخر القائمة واضغط «تعديل الإجراءات» ${en('Edit Actions')} وأضفها.`],['toggle',`إن ظهر خيار «فتح كتطبيق ويب» ${en('Open as Web App')} فاتركه مفعّلًا، ثم اضغط «إضافة» ${en('Add')}.`],...LAST]]],
   android:[['المتصفح كروم',[['dots',`اضغط النقاط الثلاث أعلى الشاشة.`],['add',`اختر «التثبيت وإنشاء اختصار» ${en('Install and create shortcut')}. وفي الإصدارات الأقدم من كروم اسمه «إضافة إلى الشاشة الرئيسية» ${en('Add to Home screen')}.`],['install',`اختر «تثبيت» ${en('Install')}، ولا تختر ${en('Create shortcut')}، لأن الاختصار يفتح داخل المتصفح.`],...LAST]],
@@ -507,7 +507,7 @@ const fontSrc=async p=>{
   if(!packs.has(k))packs.set(k,fetch(`f/k${pad(k)}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{packs.delete(k);throw e}));
   return Uint8Array.from(atob((await packs.get(k))[(p-1)%24]),c=>c.charCodeAt(0));
 };
-const loadFont=p=>{if(!fonts.has(p)){fonts.set(p,fontSrc(p).then(src=>new FontFace('q'+p,src).load()).catch(e=>{if(!NEWER[p])throw e;return new FontFace('q'+p,`url(${FONT(p,true)})`).load()}).then(x=>{document.fonts.add(x)}).catch(e=>{fonts.delete(p);throw e}))}return fonts.get(p)};
+const loadFont=p=>{if(!fonts.has(p)){fonts.set(p,fontSrc(p).then(src=>new FontFace('q'+p,src).load()).then(x=>{document.fonts.add(x)}).catch(e=>{fonts.delete(p);throw e}))}return fonts.get(p)};
 const suraG=s=>String.fromCharCode(s<=37?0xfb8c+s:0xfbd3+s-38);
 
 const R={n:0,list:[],i:0,sel:0,since:0};
@@ -692,7 +692,7 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=17, UPDATED='khatma-updated';
+const VERSION=18, UPDATED='khatma-updated';
 const update={
   reg:null, busy:false, last:0,
   watch(reg){
@@ -727,6 +727,7 @@ setInterval(()=>{if(!document.hidden)update.check()},36e5);
 try{const v=+localStorage.getItem(UPDATED);localStorage.removeItem(UPDATED);if(v&&v<VERSION){setTimeout(()=>toast('حُدّث التطبيق، وإنجازك محفوظ كما هو'),600)}}catch{}
 
 /* ---------- حفظ المصحف للعمل دون نت ---------- */
+const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const offline={
   on:'serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window, have:0, state:'',
   draw(){
@@ -734,19 +735,22 @@ const offline={
     if(!this.on){el.textContent=window.top!==window?'هذه نسخة معاينة. التثبيت والعمل دون نت من khatmat.github.io':'هذا المتصفح لا يتيح العمل دون نت. افتح الرابط في كروم أو سفاري، خارج النافذة الخاصة.';return}
     if(this.have>=604){el.textContent='المصحف كاملًا محفوظ على هاتفك، ويعمل التطبيق دون نت.';return}
     if(this.state==='ios'){el.innerHTML=`<p class="${K.start?'note':''}">${K.start?'أنت الآن في المتصفح، وقد يحذف الآيفون إنجازك منه إن لم تفتحه أيامًا. ثبّت التطبيق وانقل إليه إنجازك من «إنجازي» بنسخ الرمز ثم الاستعادة.':'للعمل دون نت ثبّت التطبيق على هاتفك وافتحه من أيقونته، فيُحفظ المصحف كاملًا تلقائيًا.'}</p>`+(tab==='help'?'':'<button class="link" data-act="help">طريقة التثبيت</button>');return}
-    if(this.state==='idle'){el.textContent=`يُحفظ المصحف على هاتفك (نحو ${ar(34)} ميغابايت) بعد أن تبدأ ختمتك.`;return}
+    if(this.state==='idle'){el.textContent=`يُحفظ المصحف على هاتفك (نحو ${ar(MB)} ميغابايت) بعد أن تبدأ ختمتك.`;return}
     const pc=Math.floor(this.have/604*100);
-    el.innerHTML=this.state==='wait'?`<p>المصحف غير محفوظ كاملًا (${ar(this.have)} من ${ar(604)} صفحات). حجمه نحو ${ar(34)} ميغابايت.</p><button class="link">احفظه الآن للعمل دون نت</button>`
+    const more=`<button class="link">حمّلها الآن</button>`;
+    if(this.prev){el.innerHTML=this.state==='wait'?`<p>صفحات المصحف تُستبدل بملفاتها الأصلية (نحو ${ar(MB)} ميغابايت). القراءة دون نت باقية على هاتفك حتى يكتمل.</p>${more}`:`<p>تُحمَّل ملفات المصحف الأصلية: ${ar(pc)}٪. القراءة متاحة أثناء ذلك.</p><div class="bar"><i style="width:${pc}%"></i></div>`;const b=$('button',el);if(b)b.onclick=()=>this.get();return}
+    el.innerHTML=this.state==='wait'?`<p>المصحف غير محفوظ كاملًا (${ar(this.have)} من ${ar(604)} صفحات). حجمه نحو ${ar(MB)} ميغابايت.</p><button class="link">احفظه الآن للعمل دون نت</button>`
       :`<p>يُحفظ المصحف على هاتفك للعمل دون نت: ${ar(pc)}٪</p><div class="bar"><i style="width:${pc}%"></i></div>`;
     const b=$('button',el);if(b)b.onclick=()=>this.get();
   },
   async start(){
     if(!this.on)return;
     try{update.watch(await navigator.serviceWorker.register('sw.js'))}catch{this.on=false;return this.draw()}
-    try{const c=await caches.open(CACHE);const got=new Set((await c.keys()).map(r=>r.url));this.have=0;for(let p=1;p<=604;p++)if(got.has(new URL(FONT(p),location.href).href))this.have++}catch{this.on=false;return this.draw()}
+    try{const c=await caches.open(CACHE);const got=new Set((await c.keys()).map(r=>r.url));this.have=0;for(let p=1;p<=604;p++)if(got.has(new URL(FONT(p),location.href).href))this.have++;
+      this.prev=this.have<604&&await caches.has(PREV)&&(await(await caches.open(PREV)).keys()).length>=600;if(this.have>=604)caches.delete(PREV)}catch{this.on=false;return this.draw()}
     if(this.have>=604)return this.draw();
     if(iOS&&!standalone()){this.state='ios';return this.draw()}
-    if(navigator.connection?.saveData){this.state='wait';return this.draw()}
+    if(navigator.connection?.saveData||(this.prev&&navigator.connection?.type==='cellular')){this.state='wait';return this.draw()}
     if(!K.start&&!standalone()){this.state='idle';return this.draw()}      // لا تنزيل كبير قبل أن يبدأ الزائر
     this.get();
   },
@@ -754,14 +758,16 @@ const offline={
   async get(){
     this.state='';const c=await caches.open(CACHE),got=new Set((await c.keys()).map(r=>r.url));
     const c0=current()||1,first=K.start?pagesOf(c0):[],q=[...new Set([...first,...Array.from({length:604},(_,i)=>i+1)])].filter(p=>!got.has(new URL(FONT(p),location.href).href));
-    this.have=604-q.length;this.draw();let fail=0;
-    const work=async()=>{while(q.length&&fail<6){const p=q.shift();try{const r=await fetch(FONT(p));if(!r.ok)throw 0;const b=await r.clone().arrayBuffer();if(new TextDecoder().decode(b.slice(0,4))!=='wOF2')throw 0;await c.put(FONT(p),r);this.have++;if(this.have%6===0||this.have>=604)this.draw()}catch{fail++;q.push(p)}}};
+    this.have=604-q.length;this.draw();let fail=0,sums=new Map();
+    try{sums=new Map((await(await fetch('data/mushaf-sha256.txt')).text()).trim().split('\n').map(l=>l.split('  ').reverse()))}catch{}
+    const work=async()=>{while(q.length&&fail<6){const p=q.shift();try{const r=await fetch(FONT(p),{cache:'reload'});if(!r.ok)throw 0;if(sums.get(FONT(p))!==await sha(await r.clone().arrayBuffer()))throw 0;     // لا يُحفظ ملف تخالف بصمته بصمة الأصل
+      await c.put(FONT(p),r);this.have++;if(this.have%6===0||this.have>=604)this.draw()}catch{fail++;q.push(p)}}};
     await Promise.all([1,2,3,4].map(work));
-    if(this.have<604)this.state='wait';else for(const p in NEWER)c.delete(FONT(p,true)).catch(()=>{});
+    if(this.have<604)this.state='wait';else{this.prev=false;caches.delete(PREV).catch(()=>{})}
     this.draw();
   }
 };
-addEventListener('online',()=>{if(offline.on&&offline.state==='wait'&&!navigator.connection?.saveData)offline.get()});
+addEventListener('online',()=>{if(offline.on&&offline.state==='wait'&&!navigator.connection?.saveData&&!(offline.prev&&navigator.connection?.type==='cellular'))offline.get()});
 
 /* ---------- التشغيل ---------- */
 (async()=>{
