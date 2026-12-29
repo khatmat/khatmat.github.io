@@ -18,7 +18,7 @@ const nLayin=n=>K.day?cnt(n,'يوم واحد','يومين','أيام','يومً�
 const nAya=n=>cnt(n,'آية واحدة','آيتان','آيات','آية');
 const nAyat=n=>cnt(n,'آية واحدة','آيتين','آيات','آية');
 const bi=x=>(/^[٠-٩]/.test(x)?'بـ':'ب')+x;                    // «بليلتين» و«بـ٣ ليالٍ»
-const nPg=n=>cnt(n,'صفحة واحدة','صفحتان','صفحات','صفحة');
+const nPg=n=>cnt(n,'صفحة واحدة','صفحتان','صفحات','صفحة'), nPgs=n=>cnt(n,'صفحة واحدة','صفحتين','صفحات','صفحة');
 
 /* ---------- الليلة من الظهر إلى الظهر، وتُنسب إلى اليوم الذي يليها (ليلة السبت مساء الجمعة). وختمة النهار يومها من الثالثة فجرًا ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -45,6 +45,7 @@ const posAtPage=p=>PLANS[FREE][0].ay.findIndex(k=>ayPage.get(k)[1]>=p);
 function retime(d){                           // تغيير وقت القراءة ينقل التواريخ المسجلة إلى حسابه، والرجوع يعيدها بالمقدار نفسه
   if(d===K.day)return;const back=K.sh!==undefined,x=back?-K.sh:diff(tonight(d),tonight(K.day)),t=tonight(d),mv=k=>{const n=add(k,x);return n>t?t:n};
   K.day=d;if(back)delete K.sh;else K.sh=x;if(!x)return;
+  if(K.goal?.end)K.goal.end=add(K.goal.end,x);
   K.start=mv(K.start);for(const n in K.done)K.done[n].d=mv(K.done[n].d);
   const log={};for(const a in K.log)log[mv(a)]=(log[mv(a)]||0)+K.log[a];K.log=log;
 }
@@ -61,8 +62,8 @@ const KINDS={
   6:{name:'ختمة المقنطرين',who:'عن عبد الله بن عمرو بن العاص رضي الله عنهما، قال رسول الله صلى الله عليه وسلم:',src:'أخرجه أبو داود (١٣٩٨)',
     h:'«مَنْ قَامَ بِعَشْرِ آيَاتٍ لَمْ يُكْتَبْ مِنَ الْغَافِلِينَ، وَمَنْ قَامَ بِمِائَةِ آيَةٍ كُتِبَ مِنَ الْقَانِتِينَ، وَمَنْ قَامَ بِأَلْفِ آيَةٍ كُتِبَ مِنَ الْمُقَنْطِرِينَ»'}
 };
-const FREE=1; // الختمة الحرة: ورد واحد هو المصحف كله، بلا عدد ولا موعد
-KINDS[FREE]={name:'ختمة حرة'};
+const FREE=1; // الختمة المرتبة (كان اسمها الحرة): ورد واحد هو المصحف كله على ترتيبه، بهدف يومي اختياري
+KINDS[FREE]={name:'ختمة مرتبة'};
 const ORDER=[57,30,6,FREE], isKind=n=>ORDER.some(p=>KINDS[p].name===n);
 const hadith=p=>!KINDS[p].h?'':`<p class="soft">${KINDS[p].who}</p><blockquote class="hadith">${KINDS[p].h}</blockquote><p class="soft">${KINDS[p].src}</p>`;
 const SHORT=PLANS[57].flatMap((w,i)=>w.ay.length<100?[i+1]:[]);      // أوراد تكتمل مئتها بالفاتحة
@@ -77,7 +78,7 @@ const nameOf=k=>`${SURAHS[(k/1000|0)-1]} ${ar(k%1000)}`;
 /* ---------- الحالة: عدة ختمات، لكل منها اسم وعلامة ونوع وتقدم مستقل. K هي الختمة المفتوحة ---------- */
 const COLORS=[['#e0b85c','ذهبي'],['#5cc7ba','فيروزي'],['#ee8fa0','وردي'],['#86b6f2','أزرق'],['#f09a5f','برتقالي'],['#bfa2ec','بنفسجي']];
 const newK=o=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:'ختمة التهجد',color:0,plan:57,day:false,start:null,done:{},pos:{},log:{},history:[],...o});
-const TAB=2;                                   // إصدار الجدول: في الثاني نُقل وقف البقرة ١٩٠ إلى ١٨٩ في ختمتي ٥٧ و٣٠
+const TAB=3;                                   // إصدار البيانات: في ٢ نُقل وقف البقرة ١٩٠ إلى ١٨٩ في ختمتي ٥٧ و٣٠، وفي ٣ صارت «ختمة حرة» «ختمة مرتبة»
 const moved=(plan,n,p)=>{const w={57:[3,56],30:[2,99]}[plan];return !w||!(p>0)?p:+n===w[0]?(p>=w[1]?p-1:p):+n===w[0]+1?p+1:p};
 const fresh=()=>({v:2,t:TAB,cur:null,list:[],paper:false,hint:false});
 let S=fresh(), K=newK({name:KINDS[57].name}), canSave=true;
@@ -88,9 +89,11 @@ function clean(k,t){                            // لا يُقبل من نسخة
   const o=newK({name:String(k.name||'ختمة التهجد').slice(0,40),color:Number.isInteger(k.color)&&COLORS[k.color]?k.color:0,plan:+(k.plan||57),day:!!k.day,start:k.start});
   if(typeof k.id==='string'&&/^[a-z0-9]{4,20}$/.test(k.id))o.id=k.id;
   if([-1,0,1].includes(k.sh))o.sh=k.sh;
+  if(!(t>=3)&&o.plan===FREE&&o.name==='ختمة حرة')o.name=KINDS[FREE].name;
+  const g=k.goal;if(o.plan===FREE&&obj(g)&&int(g.n,604)){if(g.t==='p')o.goal={t:'p',n:int(g.n)};else if(g.t==='d'&&day(g.end))o.goal={t:'d',n:int(g.n),end:g.end}}
   const size=n=>PLANS[o.plan][n-1].ay.length, ward=n=>/^\d{1,2}$/.test(n)&&n>=1&&n<=o.plan;
-  for(const n in k.done)if(ward(n)&&day(k.done[n]?.d)){o.done[n]={d:k.done[n].d};const p=int(t>=TAB?k.done[n].p:moved(o.plan,n,k.done[n].p),size(n)-1);if(p)o.done[n].p=p}
-  for(const n in k.pos)if(ward(n)&&!o.done[n]){const p=int(t>=TAB?k.pos[n]:moved(o.plan,n,k.pos[n]),size(n)-1);if(p)o.pos[n]=p}
+  for(const n in k.done)if(ward(n)&&day(k.done[n]?.d)){o.done[n]={d:k.done[n].d};const p=int(t>=2?k.done[n].p:moved(o.plan,n,k.done[n].p),size(n)-1);if(p)o.done[n].p=p}
+  for(const n in k.pos)if(ward(n)&&!o.done[n]){const p=int(t>=2?k.pos[n]:moved(o.plan,n,k.pos[n]),size(n)-1);if(p)o.pos[n]=p}
   for(const d in k.log||{})if(day(d)&&int(k.log[d],2e4))o.log[d]=int(k.log[d],2e4);
   o.history=(Array.isArray(k.history)?k.history:[]).filter(h=>obj(h)&&day(h.start)).map(h=>({start:h.start,end:day(h.end)?h.end:h.start,total:int(h.total),done:int(h.done),nights:int(h.nights),best:int(h.best),plan:own(SPLIT,String(h.plan))?+h.plan:57,ay:int(h.ay)}));
   return o;
@@ -146,6 +149,18 @@ function setPos(n,i){                       // i = عدد ما قُرئ من آ�
   if(i===len(n)){K.done[n]=old&&old<i?{d:k,p:old}:{d:k};delete K.pos[n]}else if(i)K.pos[n]=i;else delete K.pos[n];
   save();
 }
+/* هدف الختمة المرتبة: {t:'p',n} صفحات ثابتة كل يوم فيتحرك موعد الختم، أو {t:'d',n,end} موعد ثابت فتُوزّع الصفحات الباقية على الأيام الباقية */
+const pageOf=i=>i<6236?ayPage.get(PLANS[FREE][0].ay[i])[0]:605;      // صفحة أول آية لم تُقرأ
+const share=(R,D)=>({q:Math.floor(R/D),x:R%D});                       // R صفحة على D يومًا: q في كل يوم، وفي x منها صفحة زائدة
+function daily(){
+  const g=K.goal;if(!free()||!g||!current())return null;
+  const t=tonight(),pos=posOf(1),cur=pageOf(pos),p0=pageOf(Math.max(0,pos-(K.log[t]||0))),R=605-p0,left=g.t==='d'?diff(g.end,t)+1:0;
+  if(g.t==='d'&&left<1)return{late:true,rest:605-cur};
+  const n=Math.min(R,g.t==='p'?g.n:Math.ceil(R/left)),p1=p0+n-1,x=posAtPage(p1+1),to=x<0?6236:x,done=pos>=to,rest=605-cur;
+  return{n,p0,p1,to,done,base:Math.max(0,pos-(K.log[t]||0)),pos,cur,rest,left,togo:done?0:p1-cur+1,extra:Math.max(0,cur-p1-1),
+    next:!done?0:Math.min(rest,g.t==='p'?g.n:Math.ceil(rest/Math.max(1,left-1))),
+    end:g.t==='d'?g.end:add(t,done?Math.ceil(rest/g.n):Math.ceil(R/g.n)-1)};
+}
 function pace(){
   const t=tonight(), el=Math.max(0,diff(t,K.start)), D=doneCount(), R=K.plan-D;
   const now=Object.values(K.done).some(x=>x.d===t), spent=el+(now?1:0), delta=D-spent;
@@ -184,15 +199,34 @@ function banner(){                            // شريط التثبيت: يظه
 $('#inst-go').onclick=()=>MOVED?acts.move():installEvt?acts.install():acts.help();
 $('#inst-x').onclick=()=>hideBanner(14);
 
-const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس، بلا عدد محدد ولا موعد':`${cnt(p,'','','ليالٍ','ليلة')}، بمتوسط ${nAya(avgA(p))} ونحو ${nPg(avgP(p))}`}</small></span></label>`;
+const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس، على ترتيب المصحف، بهدف تحدده أو بلا هدف':`${cnt(p,'','','ليالٍ','ليلة')}، بمتوسط ${nAya(avgA(p))} ونحو ${nPg(avgP(p))}`}</small></span></label>`;
 const planPick=on=>`<fieldset><legend>نوع الختمة</legend>${ORDER.map(p=>planCard(p,p===on)).join('')}</fieldset>`;
-const intro=()=>free()?'تقف حيث شئت، وتتابع متى شئت من حيث وقفت':'تقرأ في كل ورد من بداية المصحف ومن نهايته حتى يلتقي الطرفان';
-const beginT=()=>free()?'ابدأ الختمة الحرة':'ابدأ من '+layla(tonight());
+const intro=()=>free()?'تقرأ على ترتيب المصحف، وتتابع كل مرة من حيث وقفت':'تقرأ في كل ورد من بداية المصحف ومن نهايته حتى يلتقي الطرفان';
+const beginT=()=>free()?'ابدأ الختمة المرتبة':'ابدأ من '+layla(tonight());
+// حقلان متصلان: ما يُكتب في أحدهما يظهر مقابله في الآخر، والمكتوب آخرًا هو الهدف الثابت
+const goalForm=(g,on,R=604)=>`<fieldset class="goal" data-r="${R}" data-m="${g?g.t:''}" ${on?'':'hidden'}><legend>الهدف (اختياري)</legend><div class="gf"><label>صفحات كل يوم<input type="number" inputmode="numeric" data-g="p" value="${g?.t==='p'?g.n:''}"></label><label>أيام الختم<input type="number" inputmode="numeric" data-g="d" value="${g?.t==='d'?g.n:''}"></label></div><p class="soft" role="status"></p></fieldset>`;
+function goalOf(box){                           // {goal} أو {err} أو {} إن تُرك فارغًا
+  const m=box.dataset.m,R=+box.dataset.r,v=m&&$(`[data-g=${m}]`,box).value.trim();if(!v)return m&&$(`[data-g=${m}]`,box).validity.badInput?{err:'اكتب عددًا صحيحًا.'}:{};
+  const n=+v;if(!Number.isInteger(n)||n<1||n>R)return{err:m==='p'?`اكتب عدد صفحات بين ١ و${ar(R)}.`:`اكتب عدد أيام بين ١ و${ar(R)}، فأقل الورد صفحة في اليوم.`};
+  return{goal:{t:m,n}};
+}
+function goalLive(box,from){
+  if(!box)return;if(from)box.dataset.m=from;
+  const R=+box.dataset.r,m=box.dataset.m,o=$('[role=status]',box),q=goalOf(box),other=m&&$(`[data-g=${m==='p'?'d':'p'}]`,box),dy=n=>cnt(n,'يوم واحد','يومين','أيام','يومًا');
+  for(const i of box.querySelectorAll('[data-g]'))i.classList.toggle('calc',!!q.goal&&i.dataset.g!==m);
+  if(!q.goal){if(other)other.value='';o.textContent=q.err||'اكتب في أحد الحقلين يظهر الآخر، أو اتركهما فارغين لتقرأ بلا هدف.';return}
+  const n=q.goal.n,D=m==='p'?Math.ceil(R/n):n,end=fmt(add(tonight(true),D-1),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  if(m==='p'){const z=R-(D-1)*n;other.value=D;o.innerHTML=`تختم في ${dy(D)}، ${end}${z<n&&D>1?`، وفي اليوم الأخير ${nPg(z)}`:''}.<br>الورد ثابت: إن فاتك يوم تأخر موعد الختم.`}
+  else{const{q:a,x}=share(R,D);other.value=a;o.innerHTML=`${nPg(a)} كل يوم${x?`، و${ar(a+1)} في أول ${dy(x)}`:''}، وتختم ${end}.<br>الموعد ثابت: إن فاتك يوم زاد ورد الأيام الباقية.`}
+}
+const goalSet=(k,g)=>{if(!g)delete k.goal;else k.goal=g.t==='d'?{...g,end:add(tonight(k.day),g.n-1)}:g};
+const goalT=g=>g.t==='p'?`${nPg(g.n)} كل ${W().each}`:`الختم في ${nLayin(g.n)}`;
 function viewStart(){
   const inst=!standalone()?`${iOS&&offline.on?'<p class="note">ثبّت التطبيق أولًا ثم ابدأ من داخله، فالآيفون يحفظ إنجاز التطبيق المثبّت منفصلًا عن سفاري.</p>':''}<button class="line" data-act="help">كيف أثبّته على هاتفي؟</button>`:'';
   return`<div class="start"><h1>${APP}</h1><div class="mihrab" id="s-m" aria-hidden="true">${mihrab()}</div>
   <p class="soft" id="s-i">${intro()}</p>
   ${planPick(K.plan)}
+  ${goalForm(null,free())}
   ${inst}<div class="go"><button class="gold" data-act="begin" id="s-b">${beginT()}</button>
   <button class="line" data-act="add">اسم آخر، أو بدأتُ من قبل</button>
   <button class="link" style="text-align:center" data-act="restore">استعادة نسخة محفوظة</button></div>
@@ -224,7 +258,21 @@ function viewHome(){
   <button class="line" data-act="finish" data-n="${n}">${p.now?'أتممتُ هذا الورد أيضًا':'أتممتُ الورد'}</button></div></section>
   ${paceView(p)}${canSave?'':'<p class="note">تعذّر الحفظ على هذا المتصفح. لعلك في نافذة خاصة.</p>'}<div id="net" class="net"></div>`;
 }
+function viewDaily(g){                         // ورد اليوم في الختمة المرتبة ذات الهدف
+  const t=tonight(),i=g.pos,now=W().now,word=n=>n%100>=3&&n%100<=10?'صفحات':'صفحة';
+  return`<div class="top"><h1>${APP}</h1><p class="soft">${esc(laylaD(t))}</p></div>${chips()}
+  <section class="hero"><div><p>${g.done?`أتممت ورد ${now}`:`ورد ${now}`}</p><span class="n ${g.n>99?'s':''}">${ar(g.n)}</span><p class="soft">${g.n>1?`${word(g.n)}، من ${ar(g.p0)} إلى ${ar(g.p1)}`:`صفحة، وهي صفحة ${ar(g.p0)}`}</p></div>
+  <button class="mihrab" data-act="table" aria-label="نجمة لكل جزء أتممته، افتح الفهرس">${mihrab()}</button></section>
+  <section class="wird"><dl><div><dt>موضعك</dt><dd>${nameOf(PL()[0].ay[i])}</dd></div></dl>
+  <p class="soft">صفحة ${ar(g.cur)}، الجزء ${ar(juzOf(PL()[0].ay[i]))}. قرأت ${ar(pct())}٪ من القرآن الكريم.</p>
+  <div class="pos"><p>${g.done?(g.extra?`وزدت على وردك ${nPgs(g.extra)}`:`وردك التالي ${nPg(g.next)}`):`بقي من ورد ${now} ${nPg(g.togo)}`}</p><div class="bar"><i style="width:${g.done?100:(i-g.base)/(g.to-g.base)*100}%"></i></div></div>
+  <div class="go"><button class="gold" data-act="read" data-n="1">${g.done?'اقرأ المزيد':i>g.base?'تابع القراءة':`اقرأ ورد ${now}`}</button>${g.done?'':`<button class="line" data-act="today">أتممتُ ورد ${now}</button>`}<button class="link" style="text-align:center" data-act="page">حدّد موضعي برقم الصفحة</button></div></section>
+  <section class="pace"><h2>${goalT(K.goal)}</h2><p class="soft">${K.goal.t==='p'?'وردك ثابت، وموعد الختم يتبع قراءتك.':'موعدك ثابت، ووردك يتبع ما بقي من الأيام.'}</p>
+  <dl class="when"><div><dt>${K.goal.t==='p'?'الختم المتوقع':'موعد الختم'}</dt><dd>${laylaD(g.end)}</dd></div><div><dt>الباقي</dt><dd>${nPg(g.rest)} في ${nLayin(diff(g.end,t)+(g.done?0:1))}</dd></div></dl><button class="line" data-act="goal">تعديل الهدف</button></section>
+  ${canSave?'':'<p class="note">تعذّر الحفظ على هذا المتصفح. لعلك في نافذة خاصة.</p>'}<div id="net" class="net"></div>`;
+}
 function viewFree(){
+  const g=daily();if(g&&!g.late)return viewDaily(g);
   const i=posOf(1),k=PL()[0].ay[i],pg=ayPage.get(k)[0],t=tonight(),got=Object.values(K.log).reduce((a,b)=>a+b,0),days=Math.max(1,diff(t,K.start)+(K.log[t]?1:0)),rate=got/days;
   return`<div class="top"><h1>${APP}</h1><p class="soft">${esc(laylaD(t))}</p></div>${chips()}
   <section class="hero"><div><p>${i?'تتابع من صفحة':'تبدأ من صفحة'}</p><span class="n ${pg>99?'s':''}">${ar(pg)}</span><p class="soft">من ${nPg(604)}</p></div>
@@ -232,11 +280,11 @@ function viewFree(){
   <section class="wird"><dl><div><dt>موضعك</dt><dd>${nameOf(k)}</dd></div></dl><p class="soft">الجزء ${ar(juzOf(k))}، وقرأت ${nAyat(i)} من ${ar(6236)} (${ar(pct())}٪)${K.log[t]?`، منها ${ar(K.log[t])} ${W().now}`:''}</p>
   <div class="pos"><div class="bar"><i style="width:${i/6236*100}%"></i></div></div>
   <div class="go"><button class="gold" data-act="read" data-n="1">${i?'تابع القراءة':'اقرأ'}</button><button class="line" data-act="page">حدّد موضعي برقم الصفحة</button></div></section>
-  <section class="pace">${got&&days>=3?`<h2>${nAya(Math.round(rate))} ${W().one}</h2><p class="soft">هذا متوسط قراءتك منذ بدأت، ولا موعد لهذه الختمة.</p><dl class="when"><div><dt>الختم بهذه الوتيرة</dt><dd>${laylaD(add(t,Math.ceil((6236-i)/rate)))}</dd></div><div><dt>${K.day?'أيام القراءة':'ليالي القراءة'}</dt><dd>${ar(Object.keys(K.log).length)} من ${ar(days)}</dd></div></dl>`
-  :`<h2>لا موعد لهذه الختمة</h2><p class="soft">اقرأ ما شئت متى شئت. وبعد أيام من القراءة يظهر هنا متوسطك والموعد المتوقع لختمك.</p>`}</section>
+  <section class="pace">${g?`<h2>مضى موعد الختم الذي حددته</h2><p class="soft">بقي ${nPg(g.rest)}. حدّد لها هدفًا جديدًا يناسبك.</p>`:got&&days>=3?`<h2>${nAya(Math.round(rate))} ${W().one}</h2><p class="soft">هذا متوسط قراءتك منذ بدأت، ولا موعد لهذه الختمة.</p><dl class="when"><div><dt>الختم بهذه الوتيرة</dt><dd>${laylaD(add(t,Math.ceil((6236-i)/rate)))}</dd></div><div><dt>${K.day?'أيام القراءة':'ليالي القراءة'}</dt><dd>${ar(Object.keys(K.log).length)} من ${ar(days)}</dd></div></dl>`
+  :`<h2>لا موعد لهذه الختمة</h2><p class="soft">اقرأ ما شئت متى شئت. وبعد أيام من القراءة يظهر هنا متوسطك والموعد المتوقع لختمك.</p>`}<button class="line" data-act="goal">حدّد هدفًا يوميًا</button></section>
   ${canSave?'':'<p class="note">تعذّر الحفظ على هذا المتصفح. لعلك في نافذة خاصة.</p>'}<div id="net" class="net"></div>`;
 }
-function viewIndex(){                          // فهرس السور للختمة الحرة
+function viewIndex(){                          // فهرس السور للختمة المرتبة
   const i=posOf(1);
   return`${chips()}<h1 style="font-size:32px">فهرس السور</h1><p class="soft">اضغط السورة لفتحها. لا يتغير موضعك حتى تضع علامتك أو تتابع القراءة منه.</p>
   <form class="goto" data-goto><label for="g-p">اذهب إلى صفحة</label><input id="g-p" type="number" inputmode="numeric" min="1" max="604" required><button class="line">افتح</button></form>`+
@@ -276,13 +324,13 @@ function viewStats(){
   <section class="sec"><h2>نسخة احتياطية</h2><p class="soft">إنجازك في كل الختمات محفوظ على هذا الهاتف وحده. انسخ الرمز واحفظه إن أردت نقله إلى هاتف آخر.</p><div class="two"><button class="line" data-act="backup">نسخ الرمز</button><button class="line" data-act="restore">استعادة</button></div></section>
   ${offline.on?`<section class="sec"><h2>التحديثات</h2><p class="soft">النسخة ${ar(VERSION)}. يظهر إشعار أعلى التطبيق عند صدور نسخة جديدة وأنت متصل بالإنترنت.</p><button class="line" data-act="check">البحث عن تحديث</button></section>`:''}
   <section class="sec"><h2>المشكلات والمقترحات</h2><p class="soft">وجدت خطأ في صفحة أو مشكلة في التطبيق، أو عندك فكرة تنفع غيرك؟ اكتب لنا.</p><button class="line" data-act="mail">أبلغ عن مشكلة أو اقترح</button></section>
-  <section class="sec"><h2>هذه الختمة</h2><p class="soft">${free()?'ختمة حرة من الفاتحة إلى الناس، بلا عدد محدد ولا موعد':`${KINDS[K.plan].name}: ${cnt(K.plan,'','','أوراد','وردًا')}، بمتوسط ${nAya(avgA(K.plan))} في الورد`}</p>${K.plan===57?`<p class="soft">احتُسبت سورة الفاتحة ضمن المئة آية في الأوراد ${SHORT.map(ar).join(' و')}.</p>`:''}<div class="mid">${hadith(K.plan)}</div><button class="line" data-act="edit">تغيير الاسم والعلامة والوقت</button><button class="line" data-act="reset">إعادة الختمة من أولها</button><button class="line red" data-act="del">حذف الختمة</button></section>`;
+  <section class="sec"><h2>هذه الختمة</h2><p class="soft">${free()?`ختمة مرتبة من الفاتحة إلى الناس على ترتيب المصحف. ${K.goal?`الهدف: ${goalT(K.goal)}.`:'بلا هدف محدد.'}`:`${KINDS[K.plan].name}: ${cnt(K.plan,'','','أوراد','وردًا')}، بمتوسط ${nAya(avgA(K.plan))} في الورد`}</p>${K.plan===57?`<p class="soft">احتُسبت سورة الفاتحة ضمن المئة آية في الأوراد ${SHORT.map(ar).join(' و')}.</p>`:''}<div class="mid">${hadith(K.plan)}</div>${free()&&current()?`<button class="line" data-act="goal">${K.goal?'تعديل الهدف':'حدّد هدفًا يوميًا'}</button>`:''}<button class="line" data-act="edit">تغيير الاسم والعلامة والوقت</button><button class="line" data-act="reset">إعادة الختمة من أولها</button><button class="line red" data-act="del">حذف الختمة</button></section>`;
 }
 const histV=()=>K.history.slice().reverse().map(h=>`<div class="hist"><span>${dateD(h.start)}${h.done<h.plan?' <span class="soft">لم تكتمل</span>':''}</span><b>${h.done<h.plan?h.plan===FREE?ar(Math.floor(h.ay/6236*100))+'٪':`${ar(h.done)} من ${ar(h.plan)}`:nLay(h.total)}</b></div>`).join('');
 function viewDone(){
-  const q=sums(),e=lastDone(),total=diff(e,K.start)+1,d=K.plan-total;
+  const q=sums(),e=lastDone(),total=diff(e,K.start)+1,aim=!free()||K.goal?.t==='d',d=free()?aim?diff(K.goal.end,e):0:K.plan-total;
   return`${chips()}<div class="done"><h1>تمّت الختمة</h1><div class="mihrab" aria-hidden="true">${mihrab(true)}</div>
-  <p style="font-size:18px">أتممت «${esc(K.name)}» في ${nLayin(total)}${free()?'':d>0?`، قبل موعدك ${bi(nLayin(d))}`:d<0?`، بعد موعدك ${bi(nLayin(-d))}`:'، على موعدك تمامًا'}.</p>
+  <p style="font-size:18px">أتممت «${esc(K.name)}» في ${nLayin(total)}${!aim?'':d>0?`، قبل موعدك ${bi(nLayin(d))}`:d<0?`، بعد موعدك ${bi(nLayin(-d))}`:'، على موعدك تمامًا'}.</p>
   <p class="soft">من ${laylaD(K.start)} إلى ${laylaD(e)}</p>
   <p class="hadith">اللهم اجعل القرآن الكريم ربيع قلوبنا ونور صدورنا</p>
   <div class="figs">${fig(ar(6236),'آية')}${fig(ar(q.nights),K.day?'يوم قراءة':'ليلة قراءة')}${fig(ar(q.best),K.day?'أطول تتابع بالأيام':'أطول تتابع بالليالي')}${fig(ar(q.max),'أكثر ما قرأت '+W().one)}</div>
@@ -294,7 +342,7 @@ function render(){
   banner();
   $('#tabs').hidden=!K.start;document.body.style.setProperty('--k',COLORS[K.color][0]);
   if(tab==='help'){$('#tabs').hidden=!K.start;app.innerHTML=viewHelp();for(const b of $('#tabs').children)b.removeAttribute('aria-current');offline.draw();return}
-  if(!K.start){app.innerHTML=viewStart();offline.draw();return}
+  if(!K.start){app.innerHTML=viewStart();goalLive($('.goal',app));offline.draw();return}
   app.innerHTML=tab==='table'?viewTable():tab==='stats'?viewStats():viewHome();
   for(const b of $('#tabs').children)b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   const on=$('.chips [aria-pressed=true]');                    // أظهر الختمة المفتوحة في الشريط
@@ -358,11 +406,15 @@ function ask(html,ok){
   $('form',dlg).addEventListener('invalid',e=>{const d=e.target.closest('details');if(d&&!d.open){d.open=true;setTimeout(()=>e.target.reportValidity())}},true);
   $('form',dlg).oninput=e=>{const f=$('#f-m',dlg);if(e.target.name==='plan'&&f&&(!f.value.trim()||isKind(f.value.trim())))f.value=KINDS[e.target.value].name;
     if(e.target.name==='when')dlg.dataset.w=1;
+    const gb=$('.goal',dlg);if(gb){if(e.target.name==='plan')gb.hidden=+e.target.value!==FREE;if(e.target.id==='f-n'&&!gb.hidden){const v=Math.round(+e.target.value);gb.dataset.r=v>=2&&v<=604?605-v:604}
+      if(e.target.dataset.g||e.target.name==='plan'||e.target.id==='f-n')goalLive(gb,e.target.dataset.g)}
     if(e.target.name==='plan'&&$('#f-nl',dlg)){const fr=+e.target.value===FREE;$('#f-nl',dlg).textContent=fr?PGL:WRL;if(!dlg.dataset.w)$(`[name=when][value=${fr?'d':'n'}]`,dlg).checked=true}
     const x=$('#f-e',dlg);if(x)x.textContent=''};
   $('form',dlg).onsubmit=e=>{e.preventDefault();if(ok(dlg,e.submitter)!==false)dlg.close()};
-  dlg.showModal();
+  goalLive($('.goal',dlg));dlg.showModal();
 }
+// يعيد false إن كان الهدف غير صحيح، ويضع المؤشر في حقله
+const goalRead=root=>{const b=$('.goal',root);if(!b||b.hidden)return null;const q=goalOf(b);if(q.err){goalLive(b);$(`[data-g=${b.dataset.m}]`,b).focus();return false}return q.goal||null};
 const whenForm=d=>`<fieldset class="when2"><legend>متى تقرؤها؟</legend><label class="card"><input type="radio" name="when" value="n" ${d?'':'checked'}><span>قيام الليل<small>ما تقرؤه قبل منتصف الليل وبعده يُحسب لليلة نفسها</small></span></label><label class="card"><input type="radio" name="when" value="d" ${d?'checked':''}><span>في أي وقت<small>ليلًا أو نهارًا، دفعة واحدة أو على فترات طوال اليوم</small></span></label></fieldset>`;
 const markForm=(name,c)=>`<label for="f-m">اسم الختمة</label><input id="f-m" maxlength="40" required value="${esc(name)}" placeholder="مثل: ختمة الفجر"><fieldset class="marks"><legend>العلامة</legend>${COLORS.map(([h,l],i)=>`<label style="--k:${h}"><input type="radio" name="mark" value="${i}" aria-label="${l}" ${i===c?'checked':''}>${ribbon}</label>`).join('')}</fieldset>`;
 const WRL='رقم الورد الذي ستقرؤه الآن', PGL='رقم الصفحة التي ستقرؤها الآن';
@@ -377,10 +429,10 @@ function adopt(n,msg){
 }
 const encode=()=>'KH2.'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 const acts={
-  begin(){const p=+$('[name=plan]:checked',app).value;S.list.push(newK({name:KINDS[p].name,plan:p,day:p===FREE,start:tonight(p===FREE)}));S.cur=S.list[S.list.length-1].id;bind();save();go('home');offline.begin();navigator.storage?.persist?.().catch(()=>{})},
+  begin(){const p=+$('[name=plan]:checked',app).value,g=goalRead(app);if(g===false)return;const k=newK({name:KINDS[p].name,plan:p,day:p===FREE,start:tonight(p===FREE)});goalSet(k,g);S.list.push(k);S.cur=k.id;bind();save();go('home');offline.begin();navigator.storage?.persist?.().catch(()=>{})},
   pick(b){S.cur=b.dataset.id;bind();save();render()},
   add(){const used=new Set(S.list.map(k=>k.color)),c=Math.max(0,COLORS.findIndex((_,i)=>!used.has(i))),plan=S.list.length?57:+($('[name=plan]:checked',app)?.value||57);
-    ask(`<h2>ختمة جديدة</h2>${planPick(plan)}${markForm(KINDS[plan].name,c)}
+    ask(`<h2>ختمة جديدة</h2>${planPick(plan)}${goalForm(null,plan===FREE)}${markForm(KINDS[plan].name,c)}
     ${whenForm(plan===FREE)}
     <details><summary>بدأتُها من قبل</summary><div class="in"><label for="f-n" id="f-nl">${plan===FREE?PGL:WRL}</label><input id="f-n" type="number" inputmode="numeric">
     <label for="f-d">تاريخ أول قراءة (اختياري)</label><input id="f-d" type="date" max="${keyOf(new Date())}"></div></details><p class="soft" id="f-e" role="alert"></p>
@@ -389,9 +441,11 @@ const acts={
       let n=1,st=$('#f-d',d).value;
       if(raw){n=Math.round(+raw);const top=p===FREE?604:p;if(!(n>=2&&n<=top)){$('#f-e',d).textContent=`اكتب رقم ${p===FREE?'صفحة':'ورد'} بين ٢ و${ar(top)}.`;return false}}
       st=st?(k.day?st:add(st,1)):p===FREE?t:add(t,1-n);                          // مساء ذلك اليوم = ليلة الذي يليه
+      const g=goalRead(d);if(g===false)return false;
       if(diff(t,st)<0)st=t;
       k.start=st;const span=Math.max(1,diff(t,st));
       if(p===FREE){if(n>1)k.pos[1]=posAtPage(n)}else using(k,()=>{for(let i=1;i<n;i++){const x=add(st,Math.min(span-1,Math.floor((i-1)*span/(n-1))));k.done[i]={d:x};logAdd(x,len(i))}});
+      if(p===FREE)goalSet(k,g);
       S.list.push(k);S.cur=k.id;bind();save();go('home');offline.begin();navigator.storage?.persist?.().catch(()=>{})})},
   edit(){ask(`<h2>الاسم والعلامة</h2>${markForm(K.name,K.color)}${whenForm(K.day)}<button class="gold">حفظ</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{Object.assign(K,markOf(d));retime($('[name=when]:checked',d).value==='d');save();render()})},
   del(){ask(`<h2>حذف «${esc(K.name)}»</h2><p>يُحذف تقدمها (${free()?ar(pct())+'٪':`${ar(doneCount())} من ${ar(K.plan)}`}) وختماتها السابقة من هذا الهاتف.</p><button class="gold">حذف الختمة</button><button type="button" class="line" data-no>إلغاء</button>`,()=>{
@@ -399,6 +453,9 @@ const acts={
   read(b){openReader(+b.dataset.n,+b.dataset.p||0)},
   page(){ask(`<h2>حدّد موضعك</h2><label for="f-n">${PGL}</label><input id="f-n" type="number" inputmode="numeric" min="1" max="604" value="${ayPage.get(PL()[0].ay[posOf(1)])[0]}" required><p class="soft">يُحسب ما قبلها مقروءًا. يفيدك هذا إن قرأت من مصحف آخر.</p><p id="f-e" class="soft" role="alert"></p><button class="gold">حفظ الموضع</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
     const u=undoable();setPos(1,posAtPage(Math.round(+$('#f-n',d).value)));render();toast('سُجّل موضعك',u)})},
+  goal(){const R=605-pageOf(posOf(1)-(K.log[tonight()]||0)),g=K.goal&&(K.goal.t==='p'?{t:'p',n:Math.min(R,K.goal.n)}:{t:'d',n:Math.min(R,Math.max(1,diff(K.goal.end,tonight())+1))});ask(`<h2>هدف القراءة</h2><p class="soft">الباقي من المصحف ${nPg(R)}${K.log[tonight()]?`، ومنها ما قرأته ${W().now}`:''}. تغيير الهدف لا يمس موضعك ولا سجلك.</p>${goalForm(g,true,R)}<button class="gold">حفظ الهدف</button>${K.goal?'<button class="line" value="none" formnovalidate>القراءة بلا هدف</button>':''}<button type="button" class="line" data-no>إلغاء</button>`,(d,b)=>{
+    const u=undoable(),n=b?.value==='none'?null:goalRead(d);if(n===false)return false;goalSet(K,n);save();render();toast(n?'حُفظ الهدف':'أُزيل الهدف، وبقي موضعك وسجلك',u)})},
+  today(){const g=daily();if(!g||g.late||g.done)return;const u=undoable();setPos(1,g.to);render();if(!current())scrollTo(0,0);toast(current()?`سُجّل إتمام ورد ${W().now}`:'سُجّل إتمام الختمة',u)},
   help(){tab='help';try{history.replaceState(null,'','#install')}catch{}render();scrollTo(0,0)},
   back(){go('home')},
   mail(){mail.open()},
@@ -421,16 +478,17 @@ const acts={
   restore(){ask(`<h2>استعادة نسخة</h2><label for="f-c">الصق الرمز هنا. سيحل محل الإنجاز المسجل على هذا الهاتف.</label><textarea id="f-c" rows="5" dir="ltr" required></textarea><p id="f-e" class="soft"></p><button class="gold">استعادة</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
     try{adopt(decode($('#f-c',d).value),'استُعيد إنجازك')}
     catch{$('#f-e',d).textContent='الرمز غير صحيح أو ناقص. انسخه كاملًا من بدايته KH2.';return false}})},
-  reset(){const full=!current();ask(`<h2>${full?'ختمة جديدة':'إعادة الختمة من أولها'}</h2><p>${full?'يُحفظ ملخص هذه الختمة في «ختمات سابقة»، وتبدأ من أولها.':`${free()?`قرأت ${ar(pct())}٪ من القرآن.`:`أتممت ${ar(doneCount())} من ${cnt(K.plan,'','','أوراد','وردًا')}.`} يُحفظ ملخصها في «ختمات سابقة»، ويُمحى تقدمها وتبدأ من أولها.`}</p>${planPick(K.plan)}<button class="gold">إعادة الختمة</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
-    const p=+$('[name=plan]:checked',d).value,e=lastRead(),q=sums();if(e)K.history.push({ay:q.ay,start:K.start,end:e,total:diff(e,K.start)+1,done:doneCount(),nights:q.nights,best:q.best,plan:K.plan});
+  reset(){const full=!current();ask(`<h2>${full?'ختمة جديدة':'إعادة الختمة من أولها'}</h2><p>${full?'يُحفظ ملخص هذه الختمة في «ختمات سابقة»، وتبدأ من أولها.':`${free()?`قرأت ${ar(pct())}٪ من القرآن.`:`أتممت ${ar(doneCount())} من ${cnt(K.plan,'','','أوراد','وردًا')}.`} يُحفظ ملخصها في «ختمات سابقة»، ويُمحى تقدمها وتبدأ من أولها.`}</p>${planPick(K.plan)}${goalForm(K.goal&&{t:K.goal.t,n:K.goal.n},free())}<button class="gold">إعادة الختمة</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
+    const g=goalRead(d);if(g===false)return false;const p=+$('[name=plan]:checked',d).value,e=lastRead(),q=sums();if(e)K.history.push({ay:q.ay,start:K.start,end:e,total:diff(e,K.start)+1,done:doneCount(),nights:q.nights,best:q.best,plan:K.plan});
     if(isKind(K.name))K.name=KINDS[p].name;
     delete K.sh;if(p===FREE)K.day=true;else if(free())K.day=false;
-    Object.assign(K,{plan:p,start:tonight(),done:{},pos:{},log:{}});save();tab='home';render();scrollTo(0,0)})}
+    Object.assign(K,{plan:p,start:tonight(),done:{},pos:{},log:{}});goalSet(K,p===FREE?g:null);save();tab='home';render();scrollTo(0,0)})}
 };
 function go(t){if(tab==='help'&&t!=='help')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   tab=t;render();scrollTo(0,0)}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#import='))return location.reload();if(location.hash==='#install'&&tab!=='help'&&rd.hidden)acts.help()});
-app.addEventListener('change',e=>{if(e.target.name==='plan'&&!K.start){K.plan=+e.target.value;K.day=free();$('#s-m').innerHTML=mihrab();$('#s-h').innerHTML=hadith(K.plan);$('#s-i').textContent=intro();$('#s-b').textContent=beginT()}});
+app.addEventListener('change',e=>{if(e.target.name==='plan'&&!K.start){K.plan=+e.target.value;K.day=free();$('#s-m').innerHTML=mihrab();$('#s-h').innerHTML=hadith(K.plan);$('#s-i').textContent=intro();$('#s-b').textContent=beginT();const g=$('.goal',app);g.hidden=!free();goalLive(g)}});
+app.addEventListener('input',e=>{if(e.target.dataset.g)goalLive(e.target.closest('.goal'),e.target.dataset.g)});
 app.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.goto!==undefined)openReader(1,Math.max(1,Math.min(604,Math.round(+$('#g-p').value))))});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const q=`[data-act="${b.dataset.act}"]`+['n','id','os'].map(k=>b.dataset[k]?`[data-${k}="${b.dataset[k]}"]`:'').join('');
   acts[b.dataset.act](b);if(!b.isConnected&&document.activeElement===document.body&&!dlg.open)$(q,app)?.focus({preventScroll:true})});      // إعادة التركيز بعد إعادة الرسم
@@ -486,7 +544,7 @@ function show(i){
   if(old>=0&&i===old+1&&now-R.since>dwell(R.list[old])&&!isDone(R.n)){
     const p=R.list[old],ay=PL()[R.n-1].ay,c=posOf(R.n);let e=c;
     while(e<ay.length&&ayPage.get(ay[e])[1]<=p)e++;
-    if(e>c&&e<ay.length&&ayPage.get(ay[c])[1]>=p){setPos(R.n,e)}
+    if(e>c&&e<ay.length&&ayPage.get(ay[c])[1]>=p){const was=daily();setPos(R.n,e);if(was&&!was.done&&daily()?.done)toast(`أتممت ورد ${W().now}`)}
   }
   R.i=i;R.since=now;R.sel=0;
   for(const j of[i,i+1,i-1,i+2])if(R.list[j])draw(j);
@@ -534,12 +592,13 @@ function foot(){
   $('#r-bar').style.width=c/L*100+'%';
   const f=ay.find(k=>{const r=ayPage.get(k);return r[0]<=p&&r[1]>=p});
   $('#r-title').textContent=`سورة ${SURAHS[(f/1000|0)-1]}، صفحة ${ar(R.i+1)} من ${ar(R.list.length)}`;
-  const num=(v,l)=>`<span class="num"><b>${ar(v)}</b><small>${l}</small></span>`, g=gap(), today=K.log[tonight()]||0;
+  const num=(v,l)=>`<span class="num"><b>${ar(v)}</b><small>${l}</small></span>`, g=gap(), today=K.log[tonight()]||0, dq=daily(), dg=dq&&!dq.late?dq:null;
   const who=`<p class="who" title="${esc(K.name)}">${ribbon}</p>`;
   if(R.sel){const x=ay.indexOf(R.sel)+1;
     rf.innerHTML=`<p>${nameOf(R.sel)}<small class="to">${free()?`المجموع حتى هنا ${ar(x)}`:`حتى هنا ${ar(x)}، ويبقى ${ar(L-x)}`}</small></p><span class="acts">${S.list.length>1?'<button class="line" data-r="other">ختمة أخرى</button>':''}<button class="gold" data-r="here">${ribbon}ضع العلامة</button></span>`}
   else if(isDone(n))rf.innerHTML=`<p class="who">${ribbon}<span>${esc(K.name)}<small>${free()?'أتممت الختمة':`أتممت الورد ${ar(n)}، ${nAya(L)}`}</small></span></p>${last&&current()?`<button class="gold" data-r="next">الورد ${ar(current())}</button>`:''}`;
   else if(g>10)rf.innerHTML=`<p>تتصفح دون احتساب<small class="to">موضعك صفحة ${ar(ayPage.get(ay[c])[0])}</small></p><button class="line back" data-r="back">ارجع إلى موضعي</button>`;
+  else if(dg&&!dg.done)rf.innerHTML=`<div class="nums" role="status">${who}${num(today,'آيات '+W().now)+num(dg.togo,`${dg.togo%100>=3&&dg.togo%100<=10?'صفحات':'صفحة'} باقية`)}</div>${p===dg.p1&&dg.p1<604?`<button class="gold" data-r="today">أتممتُ ورد ${W().now}</button>`:last?'<button class="gold" data-r="done">أتممتُ الختمة</button>':g>0?'<button class="line back" data-r="upto">احسب ما قبلها</button>':''}`;
   else rf.innerHTML=`<div class="nums" role="status">${who}${free()?num(today,'آيات '+W().now)+num(c,'المجموع'):num(c,'آيات مقروءة')+num(L-c,'متبقية')}</div>${last?`<button class="gold" data-r="done">${free()?'أتممتُ الختمة':'أتممتُ الورد'}</button>`:g>0?'<button class="line back" data-r="upto">احسب ما قبلها</button>':''}`;
 }
 let scT;
@@ -551,19 +610,20 @@ rp.addEventListener('click',e=>{
 });
 rf.addEventListener('click',e=>{
   const a=e.target.closest('[data-r]')?.dataset.r;if(!a)return;
-  if(a==='here'){const n=R.n,u=undoable(),i=PL()[n-1].ay.indexOf(R.sel)+1;R.sel=0;setPos(n,i);
+  if(a==='here'){const n=R.n,u=undoable(),was=daily(),i=PL()[n-1].ay.indexOf(R.sel)+1;R.sel=0;setPos(n,i);
     if(isDone(n)){closeReader();toast(current()?`سُجّل إتمام الورد ${ar(n)}`:'سُجّل إتمام الختمة',u)}
-    else{marks();foot();toast(`وُضعت علامة «${K.name}»`,()=>{u();marks();foot()})}}
+    else{marks();foot();toast(was&&!was.done&&daily()?.done?`أتممت ورد ${W().now}`:`وُضعت علامة «${K.name}»`,()=>{u();marks();foot()})}}
   if(a==='upto'){const n=R.n,ay=PL()[n-1].ay,p=R.list[R.i],u=undoable();let e=posOf(n);while(e<ay.length&&ayPage.get(ay[e])[1]<p)e++;
     setPos(n,e);marks();foot();toast('حُسب ما قبل هذه الصفحة',()=>{u();marks();foot()})}
   if(a==='back'){const j=R.list.indexOf(ayPage.get(PL()[R.n-1].ay[posOf(R.n)])[0]);rp.style.scrollBehavior='auto';rp.children[j].scrollIntoView({inline:'center',block:'nearest'})}
   if(a==='other')placeOther(R.sel);
+  if(a==='today'){closeReader();acts.today()}
   if(a==='done'){const n=R.n;closeReader();finish(n)}
   if(a==='next'){const n=current();rp.innerHTML='';openReader(n)}
 });
 function placeOther(ayah){                    // تسجيل الآية نفسها في ختمة أخرى دون مغادرة الصفحة
   const L=S.list.filter(k=>k!==K).map(k=>({k,n:PLANS[k.plan].findIndex(w=>w.ay.includes(ayah))+1}));
-  ask(`<h2>ضع العلامة في ختمة أخرى</h2><p class="soft">${nameOf(ayah)}</p>${L.map(({k,n})=>`<button class="line who" value="${k.id}" ${kc(k)} ${k.done[n]?'disabled':''}>${ribbon}<span>${esc(k.name)}<small>${k.done[n]?`أتممت فيها هذا الورد (${ar(n)})`:using(k,()=>{const p=posOf(n);return(k.plan===FREE?'ختمة حرة':`في الورد ${ar(n)}`)+(p?`، موضعها الآن ${nameOf(PL()[n-1].ay[p-1])}`:'')})}</small></span></button>`).join('')}<button type="button" class="line" data-no>إلغاء</button>`,(d,b)=>{
+  ask(`<h2>ضع العلامة في ختمة أخرى</h2><p class="soft">${nameOf(ayah)}</p>${L.map(({k,n})=>`<button class="line who" value="${k.id}" ${kc(k)} ${k.done[n]?'disabled':''}>${ribbon}<span>${esc(k.name)}<small>${k.done[n]?`أتممت فيها هذا الورد (${ar(n)})`:using(k,()=>{const p=posOf(n);return(k.plan===FREE?KINDS[FREE].name:`في الورد ${ar(n)}`)+(p?`، موضعها الآن ${nameOf(PL()[n-1].ay[p-1])}`:'')})}</small></span></button>`).join('')}<button type="button" class="line" data-no>إلغاء</button>`,(d,b)=>{
     const x=L.find(o=>o.k.id===b?.value);if(!x)return;
     const u=undoable();using(x.k,()=>setPos(x.n,PL()[x.n-1].ay.indexOf(ayah)+1));
     R.sel=0;marks();foot();toast(`وُضعت علامة «${x.k.name}»${x.k.plan===FREE?'':` في الورد ${ar(x.n)}`}`,()=>{u();marks();foot()})});
@@ -632,7 +692,7 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=14, UPDATED='khatma-updated';
+const VERSION=15, UPDATED='khatma-updated';
 const update={
   reg:null, busy:false, last:0,
   watch(reg){

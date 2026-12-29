@@ -226,3 +226,14 @@ body{overflow-wrap:anywhere}
 body::before{content:'';position:fixed;inset:0 0 auto;height:var(--st);background:var(--bg);z-index:2}
 .chips button span{max-width:52vw;overflow:hidden;text-overflow:ellipsis}
 .start .net{text-align:center}
+
+.goal .gf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.goal .gf label{display:block;margin:0}
+.goal .gf input{display:block;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;margin-top:6px;font-size:22px;text-align:center}
+.goal .gf input.calc{border-style:dashed;opacity:.75}
+.goal .soft{margin:10px 0 0}
+.pace>.line{margin-top:18px}
+fieldset[hidden]{display:none}
+.num,.num b,.num small{white-space:nowrap}.num{flex:none}
+#r-foot button{overflow-wrap:normal}
+@media(max-width:350px){#r-foot .gold{padding-inline:12px;font-size:15px}.nums{gap:10px}}
