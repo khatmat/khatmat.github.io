@@ -239,3 +239,13 @@ fieldset[hidden]{display:none}
 .num,.num b,.num small{white-space:nowrap}.num{flex:none}
 #r-foot button{overflow-wrap:normal}
 @media(max-width:350px){#r-foot .gold{padding-inline:12px;font-size:15px}.nums{gap:10px}}
+
+.start .nm{display:grid;gap:2px}
+.start .nm p{margin:0}
+.pair{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:12px}
+.pair>p{margin:0 4px 2px;text-wrap:pretty}
+.pair>p b{font:700 25px/1.4 Amiri,serif;display:block}
+.pair>p small{font-size:14px;color:var(--soft);display:block}
+.pair .card b{font-size:21px}
+.pair+.card{padding-inline:28px 16px}
+ul.news{margin:0;padding-inline-start:20px;display:grid;gap:10px;text-align:start;line-height:1.7}

@@ -1,6 +1,6 @@
 'use strict';
-/* ختمة البداية والنهاية — كل البيانات تُحفظ على الهاتف في localStorage تحت المفتاح KEY */
-const APP='ختمة البداية والنهاية', KEY='khatma-bidaya-nihaya-v2', OLD='tahajjud-khatma-v1', CACHE='mushaf-v3', PREV='mushaf-v2', MB=48, FONT=p=>`f/p${String(p).padStart(3,'0')}${p===254?'-2':''}.woff2`;      // ملفات رسم المصحف كما نشرها أصحابها دون أي تعديل، وبصماتها في data/mushaf-sha256.txt
+/* ختمات — كل البيانات تُحفظ على الهاتف في localStorage تحت المفتاح KEY */
+const APP='ختمات', TAGLINE='وِردك اليومي حتى تختم القرآن الكريم', PAIR='ختمة البداية والنهاية', KEY='khatma-bidaya-nihaya-v2', OLD='tahajjud-khatma-v1', CACHE='mushaf-v3', PREV='mushaf-v2', MB=48, FONT=p=>`f/p${String(p).padStart(3,'0')}${p===254?'-2':''}.woff2`;      // ملفات رسم المصحف كما نشرها أصحابها دون أي تعديل، وبصماتها في data/mushaf-sha256.txt
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -199,9 +199,9 @@ function banner(){                            // شريط التثبيت: يظه
 $('#inst-go').onclick=()=>MOVED?acts.move():installEvt?acts.install():acts.help();
 $('#inst-x').onclick=()=>hideBanner(14);
 
-const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس، على ترتيب المصحف، بهدف تحدده أو بلا هدف':`${cnt(p,'','','ليالٍ','ليلة')}، بمتوسط ${nAya(avgA(p))} ونحو ${nPg(avgP(p))}`}</small></span></label>`;
-const planPick=on=>`<fieldset><legend>نوع الختمة</legend>${ORDER.map(p=>planCard(p,p===on)).join('')}</fieldset>`;
-const intro=()=>free()?'تقرأ على ترتيب المصحف، وتتابع كل مرة من حيث وقفت':'تقرأ في كل ورد من بداية المصحف ومن نهايته حتى يلتقي الطرفان';
+const LEAST={57:100,30:200,6:1000}, nLayin2=n=>cnt(n,'','','ليالٍ','ليلة');
+const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس على ترتيب المصحف، بهدف يومي تحدده أو بلا هدف':`${nAya(LEAST[p])} فأكثر كل ليلة، نحو ${nPg(avgP(p))}.<br>مدتها ${nLayin2(p)}`}</small></span></label>`;
+const planPick=on=>`<fieldset><legend>نوع الختمة</legend><div class="pair" role="group" aria-label="${PAIR}"><p><b>${PAIR}</b><small>تقرأ كل ليلة من أول المصحف ومن آخره حتى يلتقي الطرفان. اختر مقدارها:</small></p>${ORDER.filter(p=>p!==FREE).map(p=>planCard(p,p===on)).join('')}</div>${planCard(FREE,on===FREE)}</fieldset>`;
 const beginT=()=>free()?'ابدأ الختمة المرتبة':'ابدأ من '+layla(tonight());
 // حقلان متصلان: ما يُكتب في أحدهما يظهر مقابله في الآخر، والمكتوب آخرًا هو الهدف الثابت
 const goalForm=(g,on,R=604)=>`<fieldset class="goal" data-r="${R}" data-m="${g?g.t:''}" ${on?'':'hidden'}><legend>الهدف (اختياري)</legend><div class="gf"><label>صفحات كل يوم<input type="number" inputmode="numeric" data-g="p" value="${g?.t==='p'?g.n:''}"></label><label>أيام الختم<input type="number" inputmode="numeric" data-g="d" value="${g?.t==='d'?g.n:''}"></label></div><p class="soft" role="status"></p></fieldset>`;
@@ -223,8 +223,7 @@ const goalSet=(k,g)=>{if(!g)delete k.goal;else k.goal=g.t==='d'?{...g,end:add(to
 const goalT=g=>g.t==='p'?`${nPg(g.n)} كل ${W().each}`:`الختم في ${nLayin(g.n)}`;
 function viewStart(){
   const inst=!standalone()?`${iOS&&offline.on?'<p class="note">ثبّت التطبيق أولًا ثم ابدأ من داخله، فالآيفون يحفظ إنجاز التطبيق المثبّت منفصلًا عن سفاري.</p>':''}<button class="line" data-act="help">كيف أثبّته على هاتفي؟</button>`:'';
-  return`<div class="start"><h1>${APP}</h1><div class="mihrab" id="s-m" aria-hidden="true">${mihrab()}</div>
-  <p class="soft" id="s-i">${intro()}</p>
+  return`<div class="start"><div class="nm"><h1>${APP}</h1><p class="soft">${TAGLINE}</p></div><div class="mihrab" id="s-m" aria-hidden="true">${mihrab()}</div>
   ${planPick(K.plan)}
   ${goalForm(null,free())}
   ${inst}<div class="go"><button class="gold" data-act="begin" id="s-b">${beginT()}</button>
@@ -322,7 +321,7 @@ function viewStats(){
   ${K.history.length?`<section class="sec"><h2>ختمات سابقة</h2>${histV()}</section>`:''}
   <section class="sec"><h2>العمل دون نت</h2><div id="net" class="net" style="margin:0"></div><button class="line" data-act="help">طريقة التثبيت على الهاتف</button></section>
   <section class="sec"><h2>نسخة احتياطية</h2><p class="soft">إنجازك في كل الختمات محفوظ على هذا الهاتف وحده. انسخ الرمز واحفظه إن أردت نقله إلى هاتف آخر.</p><div class="two"><button class="line" data-act="backup">نسخ الرمز</button><button class="line" data-act="restore">استعادة</button></div></section>
-  ${offline.on?`<section class="sec"><h2>التحديثات</h2><p class="soft">النسخة ${ar(VERSION)}. يظهر إشعار أعلى التطبيق عند صدور نسخة جديدة وأنت متصل بالإنترنت.</p><button class="line" data-act="check">البحث عن تحديث</button></section>`:''}
+  ${offline.on?`<section class="sec"><h2>التحديثات</h2><p class="soft">النسخة ${ar(VERSION)}. يظهر إشعار أعلى التطبيق عند صدور نسخة جديدة وأنت متصل بالإنترنت.</p><div class="two"><button class="line" data-act="check">البحث عن تحديث</button><button class="line" data-act="news">ما الجديد</button></div></section>`:''}
   <section class="sec"><h2>المشكلات والمقترحات</h2><p class="soft">وجدت خطأ في صفحة أو مشكلة في التطبيق، أو عندك فكرة تنفع غيرك؟ اكتب لنا.</p><button class="line" data-act="mail">أبلغ عن مشكلة أو اقترح</button></section>
   <section class="sec"><h2>هذه الختمة</h2><p class="soft">${free()?`ختمة مرتبة من الفاتحة إلى الناس على ترتيب المصحف. ${K.goal?`الهدف: ${goalT(K.goal)}.`:'بلا هدف محدد.'}`:`${KINDS[K.plan].name}: ${cnt(K.plan,'','','أوراد','وردًا')}، بمتوسط ${nAya(avgA(K.plan))} في الورد`}</p>${K.plan===57?`<p class="soft">احتُسبت سورة الفاتحة ضمن المئة آية في الأوراد ${SHORT.map(ar).join(' و')}.</p>`:''}<div class="mid">${hadith(K.plan)}</div>${free()&&current()?`<button class="line" data-act="goal">${K.goal?'تعديل الهدف':'حدّد هدفًا يوميًا'}</button>`:''}<button class="line" data-act="edit">تغيير الاسم والعلامة والوقت</button><button class="line" data-act="reset">إعادة الختمة من أولها</button><button class="line red" data-act="del">حذف الختمة</button></section>`;
 }
@@ -455,6 +454,7 @@ const acts={
     const u=undoable();setPos(1,posAtPage(Math.round(+$('#f-n',d).value)));render();toast('سُجّل موضعك',u)})},
   goal(){const R=605-pageOf(posOf(1)-(K.log[tonight()]||0)),g=K.goal&&(K.goal.t==='p'?{t:'p',n:Math.min(R,K.goal.n)}:{t:'d',n:Math.min(R,Math.max(1,diff(K.goal.end,tonight())+1))});ask(`<h2>هدف القراءة</h2><p class="soft">الباقي من المصحف ${nPg(R)}${K.log[tonight()]?`، ومنها ما قرأته ${W().now}`:''}. تغيير الهدف لا يمس موضعك ولا سجلك.</p>${goalForm(g,true,R)}<button class="gold">حفظ الهدف</button>${K.goal?'<button class="line" value="none" formnovalidate>القراءة بلا هدف</button>':''}<button type="button" class="line" data-no>إلغاء</button>`,(d,b)=>{
     const u=undoable(),n=b?.value==='none'?null:goalRead(d);if(n===false)return false;goalSet(K,n);save();render();toast(n?'حُفظ الهدف':'أُزيل الهدف، وبقي موضعك وسجلك',u)})},
+  news(){whatsNew(0)},
   today(){const g=daily();if(!g||g.late||g.done)return;const u=undoable();setPos(1,g.to);render();if(!current())scrollTo(0,0);toast(current()?`سُجّل إتمام ورد ${W().now}`:'سُجّل إتمام الختمة',u)},
   help(){tab='help';try{history.replaceState(null,'','#install')}catch{}render();scrollTo(0,0)},
   back(){go('home')},
@@ -487,7 +487,7 @@ const acts={
 function go(t){if(tab==='help'&&t!=='help')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   tab=t;render();scrollTo(0,0)}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#import='))return location.reload();if(location.hash==='#install'&&tab!=='help'&&rd.hidden)acts.help()});
-app.addEventListener('change',e=>{if(e.target.name==='plan'&&!K.start){K.plan=+e.target.value;K.day=free();$('#s-m').innerHTML=mihrab();$('#s-h').innerHTML=hadith(K.plan);$('#s-i').textContent=intro();$('#s-b').textContent=beginT();const g=$('.goal',app);g.hidden=!free();goalLive(g)}});
+app.addEventListener('change',e=>{if(e.target.name==='plan'&&!K.start){K.plan=+e.target.value;K.day=free();$('#s-m').innerHTML=mihrab();$('#s-h').innerHTML=hadith(K.plan);$('#s-b').textContent=beginT();const g=$('.goal',app);g.hidden=!free();goalLive(g)}});
 app.addEventListener('input',e=>{if(e.target.dataset.g)goalLive(e.target.closest('.goal'),e.target.dataset.g)});
 app.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.goto!==undefined)openReader(1,Math.max(1,Math.min(604,Math.round(+$('#g-p').value))))});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const q=`[data-act="${b.dataset.act}"]`+['n','id','os'].map(k=>b.dataset[k]?`[data-${k}="${b.dataset[k]}"]`:'').join('');
@@ -692,7 +692,20 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=18, UPDATED='khatma-updated';
+const VERSION=19, UPDATED='khatma-updated', SEEN='khatma-seen';
+// أهم ما يعني القارئ في كل نسخة. تُعرض بعد التحديث من النسخة التي كان عليها
+const CHANGES=[
+  [19,'صار اسم التطبيق «ختمات»، وفيه نوعان: «ختمة البداية والنهاية» بمقاديرها الثلاثة، و«ختمة مرتبة».'],
+  [18,'ملفات صفحات المصحف كما نشرها أصحابها دون أي تعديل، ويفحص التطبيق بصمة كل صفحة قبل حفظها.'],
+  [16,'توسيط أسماء السور والبسملات، وإزالة تشويش على كلمة في الصفحة ٥٧٩.'],
+  [15,'«ختمة مرتبة»: حدّد صفحاتك كل يوم أو أيام الختم، ويُحسب لك وردك وموعد ختمك. كانت تسمى «ختمة حرة».'],
+  [14,'عدد صفحات كل ورد في الجدول.'],
+  [13,'وقف سورة البقرة عند الآية ١٨٩ بدل ١٩٠ في ختمتي ٥٧ و٣٠ ليلة.'],
+  [12,'إصلاحات في حفظ الإنجاز والتراجع والاستعادة.'],
+  [11,'الإبلاغ عن مشكلة أو إرسال اقتراح من «إنجازي».']
+];
+const newsList=from=>CHANGES.filter(c=>c[0]>from).map(c=>`<li>${c[1]}</li>`).join('');
+function whatsNew(from){ask(`<h2>ما الجديد</h2>${from?'<p class="soft">حُدّث التطبيق، وإنجازك محفوظ كما هو.</p>':''}<ul class="news">${newsList(from)}</ul><button class="gold">حسنًا</button>`,()=>{})}
 const update={
   reg:null, busy:false, last:0,
   watch(reg){
@@ -724,7 +737,14 @@ $('#upd-x').onclick=()=>{$('#upd').hidden=true;banner()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)update.check()});
 addEventListener('online',()=>update.check());
 setInterval(()=>{if(!document.hidden)update.check()},36e5);
-try{const v=+localStorage.getItem(UPDATED);localStorage.removeItem(UPDATED);if(v&&v<VERSION){setTimeout(()=>toast('حُدّث التطبيق، وإنجازك محفوظ كما هو'),600)}}catch{}
+// النسخة التي كان عليها: من SEEN، وقبل النسخة ١٩ من UPDATED (وفي ١١ فما قبلها قيمته ١ دائمًا)
+function newsBoot(){
+  try{
+    const u=+localStorage.getItem(UPDATED),s=+localStorage.getItem(SEEN),had=S.list.length>0;localStorage.removeItem(UPDATED);localStorage.setItem(SEEN,String(VERSION));
+    const from=s||(u?(u<12?10:u):had?18:VERSION);
+    if(from<VERSION&&!MOVED&&newsList(from)&&!dlg.open)whatsNew(from);
+  }catch{}
+}
 
 /* ---------- حفظ المصحف للعمل دون نت ---------- */
 const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -772,7 +792,7 @@ addEventListener('online',()=>{if(offline.on&&offline.state==='wait'&&!navigator
 /* ---------- التشغيل ---------- */
 (async()=>{
   try{const r=await fetch('data/pages.json');if(!r.ok)throw 0;parsePages(await r.json())}
-  catch{app.innerHTML='<div class="start"><h1>ختمة البداية والنهاية</h1><p>تعذّر تحميل المصحف. اتصل بالإنترنت أول مرة ثم أعد المحاولة.</p><button class="gold" onclick="location.reload()">أعد المحاولة</button></div>';return}
+  catch{app.innerHTML='<div class="start"><h1>ختمات</h1><p>تعذّر تحميل المصحف. اتصل بالإنترنت أول مرة ثم أعد المحاولة.</p><button class="gold" onclick="location.reload()">أعد المحاولة</button></div>';return}
   if(MOVED&&!S.list.length&&navigator.onLine)return location.replace(MOVED+(location.hash==='#install'?'#install':''));
   if(location.hash==='#install')tab='help';
   const imp=location.hash.match(/^#import=(.+)$/);
@@ -786,4 +806,5 @@ addEventListener('online',()=>{if(offline.on&&offline.state==='wait'&&!navigator
     const n=decode(decodeURIComponent(imp[1])),x=n.list.length;
     ask(`<h2>نقل إنجازك</h2><p>${n.list.map(k=>`${esc(k.name)}: ${using(k,()=>free()?ar(pct())+'٪':`${ar(doneCount())} من ${ar(k.plan)}`)}`).join('<br>')}</p>${S.list.length?'<p class="soft">سيحل محل الإنجاز المسجل هنا الآن.</p>':''}<button class="gold">${x>1?'انقل الختمات':'انقل الختمة'}</button><button type="button" class="line" data-no>إلغاء</button>`,()=>adopt(n,'نُقل إنجازك كاملًا'));
   }catch{toast('تعذّر نقل الإنجاز من الرابط. استعمل نسخ الرمز ثم الاستعادة')}
+  newsBoot();
 })();
