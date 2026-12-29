@@ -113,7 +113,9 @@ dialog input:not([type=radio]),dialog textarea{background:var(--deep);border:1px
 .ln .rd{opacity:.62}
 .ln .sel{color:var(--pc);opacity:1}
 .hd{position:relative;font-family:Sura;color:var(--pc);height:var(--lh);display:grid;place-items:center}
-.hd span{grid-area:1/1;line-height:1}
+.hd span{grid-area:1/1;line-height:1;transform:translateY(.103em)}      /* توسيط الرسم نفسه لا صندوق الخط: مركز الصندوق ٢٩١، والاسم ٣٩٦، والإطار ٢٤٤، والبسملة ٣١٧ */
+.hd .fr{transform:translateY(-.046em)}
+.bs span{transform:translateY(.055em)}.bs.b3 span{transform:translateY(-.105em)}
 .bs{font-family:Sura;height:var(--lh);display:grid;place-items:center;line-height:1}
 .pn{font:400 16px Amiri,serif;height:26px;opacity:.75}
 .ld{margin:auto;opacity:.7;text-align:center}

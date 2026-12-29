@@ -1,6 +1,6 @@
 'use strict';
 /* ختمة البداية والنهاية — كل البيانات تُحفظ على الهاتف في localStorage تحت المفتاح KEY */
-const APP='ختمة البداية والنهاية', KEY='khatma-bidaya-nihaya-v2', OLD='tahajjud-khatma-v1', CACHE='mushaf-v2', FONT=p=>`f/p${String(p).padStart(3,'0')}.woff2`;
+const APP='ختمة البداية والنهاية', KEY='khatma-bidaya-nihaya-v2', OLD='tahajjud-khatma-v1', CACHE='mushaf-v2', NEWER={579:2}, FONT=(p,old)=>`f/p${String(p).padStart(3,'0')}${NEWER[p]&&!old?'-'+NEWER[p]:''}.woff2`;      // NEWER: صفحات استُبدل ملف خطها بملف quran.com كما هو
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -507,7 +507,7 @@ const fontSrc=async p=>{
   if(!packs.has(k))packs.set(k,fetch(`f/k${pad(k)}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{packs.delete(k);throw e}));
   return Uint8Array.from(atob((await packs.get(k))[(p-1)%24]),c=>c.charCodeAt(0));
 };
-const loadFont=p=>{if(!fonts.has(p)){fonts.set(p,fontSrc(p).then(src=>new FontFace('q'+p,src).load()).then(x=>{document.fonts.add(x)}).catch(e=>{fonts.delete(p);throw e}))}return fonts.get(p)};
+const loadFont=p=>{if(!fonts.has(p)){fonts.set(p,fontSrc(p).then(src=>new FontFace('q'+p,src).load()).catch(e=>{if(!NEWER[p])throw e;return new FontFace('q'+p,`url(${FONT(p,true)})`).load()}).then(x=>{document.fonts.add(x)}).catch(e=>{fonts.delete(p);throw e}))}return fonts.get(p)};
 const suraG=s=>String.fromCharCode(s<=37?0xfb8c+s:0xfbd3+s-38);
 
 const R={n:0,list:[],i:0,sel:0,since:0};
@@ -561,8 +561,8 @@ async function draw(j){
   const lh=Math.max(fs*1.62,Math.min(fs*2.25,(d.h-34)/(small?11:rows)));
   let sura=0;for(let q=p-1;q>=0&&!sura;q--)for(const l of PAGES[q].l)if(Array.isArray(l)){sura=+l[0][0].split(':')[0];break}
   const h=o.l.map((l,i)=>{
-    if(l===0){const g=sura===95||sura===97?'\ufb64\ufb65\ufb66':'\ufc21';return`<div class="bs" style="font-size:${W/(g.length>1?14.8:8.6)}px"><span>${g}</span></div>`}
-    if(typeof l==='number'){sura=l;return`<div class="hd"><span style="font-size:${d.w/8.02}px">\ufc20</span><span style="font-size:${d.w/13.5}px">\ufb8c\u200a${suraG(l)}</span></div>`}
+    if(l===0){const g=sura===95||sura===97?'\ufb64\ufb65\ufb66':'\ufc21';return`<div class="bs ${g.length>1?'b3':''}" style="font-size:${W/(g.length>1?14.8:8.6)}px"><span>${g}</span></div>`}
+    if(typeof l==='number'){sura=l;return`<div class="hd"><span class="fr" style="font-size:${d.w/8.2}px">\ufc20</span><span style="font-size:${d.w/13.5}px">\ufb8c\u200a${suraG(l)}</span></div>`}
     sura=+l[l.length-1][0].split(':')[0];
     return`<div class="ln ${small||o.c.includes(i)?'c':''}">${l.map(([k,g])=>{const[s,a]=k.split(':');return g.split(' ').map(x=>`<span data-a="${s*1000+ +a}">${x}</span>`).join('')}).join('')}</div>`;
   }).join('');
@@ -692,7 +692,7 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=15, UPDATED='khatma-updated';
+const VERSION=16, UPDATED='khatma-updated';
 const update={
   reg:null, busy:false, last:0,
   watch(reg){
@@ -743,7 +743,7 @@ const offline={
   async start(){
     if(!this.on)return;
     try{update.watch(await navigator.serviceWorker.register('sw.js'))}catch{this.on=false;return this.draw()}
-    try{const c=await caches.open(CACHE);this.have=(await c.keys()).length}catch{this.on=false;return this.draw()}
+    try{const c=await caches.open(CACHE);const got=new Set((await c.keys()).map(r=>r.url));this.have=0;for(let p=1;p<=604;p++)if(got.has(new URL(FONT(p),location.href).href))this.have++}catch{this.on=false;return this.draw()}
     if(this.have>=604)return this.draw();
     if(iOS&&!standalone()){this.state='ios';return this.draw()}
     if(navigator.connection?.saveData){this.state='wait';return this.draw()}
@@ -757,7 +757,8 @@ const offline={
     this.have=604-q.length;this.draw();let fail=0;
     const work=async()=>{while(q.length&&fail<6){const p=q.shift();try{const r=await fetch(FONT(p));if(!r.ok)throw 0;const b=await r.clone().arrayBuffer();if(new TextDecoder().decode(b.slice(0,4))!=='wOF2')throw 0;await c.put(FONT(p),r);this.have++;if(this.have%6===0||this.have>=604)this.draw()}catch{fail++;q.push(p)}}};
     await Promise.all([1,2,3,4].map(work));
-    if(this.have<604){this.state='wait'}this.draw();
+    if(this.have<604)this.state='wait';else for(const p in NEWER)c.delete(FONT(p,true)).catch(()=>{});
+    this.draw();
   }
 };
 addEventListener('online',()=>{if(offline.on&&offline.state==='wait'&&!navigator.connection?.saveData)offline.get()});
