@@ -1,6 +1,6 @@
 'use strict';
 /* ختمة البداية والنهاية — كل البيانات تُحفظ على الهاتف في localStorage تحت المفتاح KEY */
-const APP='ختمة البداية والنهاية', KEY='khatma-bidaya-nihaya-v2', OLD='tahajjud-khatma-v1', CACHE='mushaf-v2', NEWER={579:2}, FONT=(p,old)=>`f/p${String(p).padStart(3,'0')}${NEWER[p]&&!old?'-'+NEWER[p]:''}.woff2`;      // NEWER: صفحات استُبدل ملف خطها بملف quran.com كما هو
+const APP='ختمة البداية والنهاية', KEY='khatma-bidaya-nihaya-v2', OLD='tahajjud-khatma-v1', CACHE='mushaf-v2', NEWER={270:2,579:2}, FONT=(p,old)=>`f/p${String(p).padStart(3,'0')}${NEWER[p]&&!old?'-'+NEWER[p]:''}.woff2`;      // NEWER: صفحات استُبدل ملف خطها بملف quran.com كما هو
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -692,7 +692,7 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=16, UPDATED='khatma-updated';
+const VERSION=17, UPDATED='khatma-updated';
 const update={
   reg:null, busy:false, last:0,
   watch(reg){
