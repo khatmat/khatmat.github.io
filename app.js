@@ -195,12 +195,32 @@ const hideBanner=days=>{try{localStorage.setItem(HIDE,Date.now()+days*864e5)}cat
 function banner(){                            // شريط التثبيت: يظهر من أول زيارة، ولا يظهر في التطبيق المثبّت
   const el=$('#inst');let until=0;try{until=+localStorage.getItem(HIDE)||0}catch{}
   const phone=iOS||/Android/i.test(navigator.userAgent);
-  el.hidden=!$('#upd').hidden||window.top!==window||standalone()||tab==='help'||Date.now()<until||!(phone||installEvt);
+  const bk=$('#bak'),due=!MOVED&&$('#upd').hidden&&tab==='home'&&keep.due();bk.hidden=!due;if(due){$('#bak-t').textContent=keep.last('آخر نسخة ')||'هو محفوظ على هذا الهاتف وحده';$('#bak-go').textContent=navigator.share?'مشاركة':'نسخ الرمز'}
+  el.hidden=due||!$('#upd').hidden||window.top!==window||standalone()||tab==='help'||Date.now()<until||!(phone||installEvt);
   if(MOVED){el.hidden=!$('#upd').hidden;$('p',el).innerHTML='انتقل التطبيق<small>إلى رابط جديد</small>';$('#inst-go').textContent='انقل إنجازي';$('#inst-x').hidden=true;return}
   $('#inst-go').textContent=installEvt||!iOS?'تثبيت':'طريقة التثبيت';
 }
 $('#inst-go').onclick=()=>MOVED?acts.move():installEvt?acts.install():acts.help();
 $('#inst-x').onclick=()=>hideBanner(14);
+// التذكير بالنسخة الاحتياطية: كل أسبوعين، وبشرط أن يكون القارئ قد تقدّم منذ آخر نسخة. ويُحفظ تاريخها خارج بيانات الختمات
+const keep={
+  KEY:'khatma-backup',DAY:864e5,EVERY:14,LATER:7,
+  get(){try{const o=JSON.parse(localStorage.getItem(this.KEY));return o&&typeof o==='object'?o:{}}catch{return{}}},
+  put(o){try{localStorage.setItem(this.KEY,JSON.stringify({...this.get(),...o}))}catch{}},
+  sig(){let h=5381;for(const c of JSON.stringify(S.list.map(k=>[k.id,k.start,k.done,k.pos,k.history.length])))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)},
+  mark(){this.put({at:Date.now(),sig:this.sig(),until:0});banner()},
+  read:()=>S.list.some(k=>k.history.length||Object.keys(k.done).length||Object.values(k.pos).some(v=>v>0)),
+  days(){const{at}=this.get();return at>0?Math.abs(Date.now()-at)/this.DAY:null},
+  due(){
+    if(!canSave||!this.read())return false;
+    const o=this.get(),d=this.days(),now=Date.now();if(o.until>now&&o.until<now+this.LATER*this.DAY+6e4)return false;
+    if(d!==null)return d>=this.EVERY&&o.sig!==this.sig();
+    return S.list.some(k=>[k.start,...k.history.map(h=>h.start)].some(s=>s&&diff(keyOf(new Date()),s)>=this.EVERY));
+  },
+  last(pre){const d=this.days();return d===null?'':pre+(d<1?'اليوم':'قبل '+cnt(Math.floor(d),'يوم واحد','يومين','أيام','يومًا'))}
+};
+$('#bak-go').onclick=()=>navigator.share?acts.share():acts.backup();
+$('#bak-x').onclick=()=>{keep.put({until:Date.now()+keep.LATER*keep.DAY});banner()};
 
 const LEAST={57:100,30:200,6:1000}, nLayin2=n=>cnt(n,'','','ليال','ليلة');
 const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس على ترتيب المصحف، بهدف يومي تحدده أو بلا هدف':`${nAya(LEAST[p])} فأكثر كل ليلة، نحو ${nPg(avgP(p))}.<br>مدتها ${nLayin2(p)}`}</small></span></label>`;
@@ -326,7 +346,7 @@ function viewStats(){
   <section class="sec" style="padding-top:0"><h2>آيات كل ${W().each}</h2>${q.N?barsV(q,K.start):''}<p class="soft">${free()&&q.N?(q.N===1?`قرأت في ${K.day?'يومك الأول':'ليلتك الأولى'}.`:`قرأت في ${ar(q.nights)} من ${nLayin(q.N)}.`):!q.N?'يظهر هنا ما قرأته.':q.missed?`${W().miss} ${nLay(q.missed)} من ${ar(q.N)}${step(q.N)===1?'، وهي المعلّمة بالأحمر':''}.`:W().none+'.'}</p></section>
   ${K.history.length?`<section class="sec"><h2>ختمات سابقة</h2>${histV()}</section>`:''}
   <section class="sec"><h2>العمل دون نت</h2><div id="net" class="net" style="margin:0"></div><button class="line" data-act="help">طريقة التثبيت على الهاتف</button></section>
-  <section class="sec"><h2>نسخة احتياطية</h2><p class="soft">إنجازك في كل الختمات محفوظ على هذا الهاتف وحده. انسخ الرمز واحفظه إن أردت نقله إلى هاتف آخر.</p><div class="two"><button class="line" data-act="backup">نسخ الرمز</button><button class="line" data-act="restore">استعادة</button></div></section>
+  <section class="sec"><h2>نسخة احتياطية</h2><p class="soft">إنجازك في كل الختمات محفوظ على هذا الهاتف وحده. أرسل نسخة منه إلى نفسك، تستعده بها إن ضاع هاتفك أو غيّرته.${keep.last(' آخر نسخة ')?keep.last(' آخر نسخة ')+'.':''}</p>${navigator.share?'<button class="line" data-act="share">مشاركة نسخة</button>':''}<div class="two"><button class="line" data-act="backup">نسخ الرمز</button><button class="line" data-act="restore">استعادة</button></div></section>
   ${offline.on?`<section class="sec"><h2>التحديثات</h2><p class="soft">النسخة ${ar(VERSION)}. يظهر إشعار أعلى التطبيق عند صدور نسخة جديدة وأنت متصل بالإنترنت.</p><div class="two"><button class="line" data-act="check">البحث عن تحديث</button><button class="line" data-act="news">ما الجديد</button></div></section>`:''}
   <section class="sec"><h2>المشكلات والمقترحات</h2><p class="soft">وجدت خطأ في صفحة أو مشكلة في التطبيق، أو عندك فكرة تنفع غيرك؟ اكتب لنا.</p><button class="line" data-act="mail">أبلغ عن مشكلة أو اقترح</button></section>
   <section class="sec"><h2>هذه الختمة</h2><p class="soft">${free()?`ختمة مرتبة من الفاتحة إلى الناس على ترتيب المصحف. ${K.goal?`الهدف: ${goalT(K.goal)}.`:'بلا هدف محدد.'}`:`${KINDS[K.plan].name}: ${cnt(K.plan,'','','أوراد','وردًا')}، بمتوسط ${nAya(avgA(K.plan))} في الورد`}</p>${K.plan===57?`<p class="soft">احتُسبت سورة الفاتحة ضمن المئة آية في الأوراد ${SHORT.map(ar).join(' و')}.</p>`:''}<div class="mid">${hadith(K.plan)}</div>${free()&&current()?`<button class="line" data-act="goal">${K.goal?'تعديل الهدف':'حدّد هدفًا يوميًا'}</button>`:''}<button class="line" data-act="edit">تغيير الاسم والعلامة والوقت</button><button class="line" data-act="reset">إعادة الختمة من أولها</button><button class="line red" data-act="del">حذف الختمة</button></section>`;
@@ -432,11 +452,11 @@ const WRL='رقم الورد الذي ستقرؤه الآن', PGL='رقم الص
 const markOf=d=>({name:$('#f-m',d).value.trim()||'ختمة',color:+$('[name=mark]:checked',d).value});
 // الرابط الأول للتطبيق كان داخل مجلد بهذا الاسم، ثم انتقل إلى رابط مستقل
 const MOVED=/^\/khatma-bidaya-nihaya\//.test(location.pathname)&&/\.github\.io$/.test(location.hostname)?'https://khatmat.github.io/':'';
-const decode=t=>{const m=String(t).replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').trim().match(/^KH[12]\.([A-Za-z0-9+/=\s]+)$/),n=load(JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s/g,''))))));if(!n)throw 0;return n};
+const decode=t=>{const m=String(t).replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').match(/KH[12]\.([A-Za-z0-9+/=\s]+)/),n=load(JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s/g,''))))));if(!n)throw 0;return n};
 function adopt(n,msg){
   const u=undoable(),was=S;
   try{S=n;bind();tab='home';render()}catch(e){S=was;bind();render();throw e}
-  save();scrollTo(0,0);toast(msg,was.list.length?u:null);offline.begin();navigator.storage?.persist?.().catch(()=>{});
+  save();keep.mark();scrollTo(0,0);toast(msg,was.list.length?u:null);offline.begin();navigator.storage?.persist?.().catch(()=>{});
 }
 const encode=()=>'KH2.'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 const acts={
@@ -486,10 +506,14 @@ const acts={
   table(){go('table')},
   jump(){$('#n'+current())?.scrollIntoView({block:'center',behavior:'smooth'})},
   async install(){const e=installEvt;if(!e)return;installEvt=null;try{e.prompt();await e.userChoice}catch{}render()},
-  async backup(){const c=encode();try{await navigator.clipboard.writeText(c);toast('نُسخ الرمز')}catch{ask(`<h2>رمز النسخة</h2><textarea id="f-c" rows="6" readonly dir="ltr">${esc(c)}</textarea><button class="gold">إغلاق</button>`,()=>{});$('#f-c').select()}},
-  restore(){ask(`<h2>استعادة نسخة</h2><label for="f-c">الصق الرمز هنا. سيحل محل الإنجاز المسجل على هذا الهاتف.</label><textarea id="f-c" rows="5" dir="ltr" required></textarea><p id="f-e" class="soft"></p><button class="gold">استعادة</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
+  async share(){
+    const text=`نسخة إنجازي في تطبيق ختمات، ${fmt(keyOf(new Date()),{day:'numeric',month:'long',year:'numeric'})}.\nللاستعادة: افتح https://khatmat.github.io واضغط «استعادة نسخة محفوظة»، ثم الصق هذه الرسالة كاملة.\n\n${encode()}`;
+    try{await navigator.share({title:'نسخة ختمات',text})}catch(e){if(e.name!=='AbortError')acts.backup();return}
+    keep.mark();if(tab==='stats')render();toast('تأكد أن الرسالة وصلتك')},
+  async backup(){const c=encode();keep.mark();if(tab==='stats')render();try{await navigator.clipboard.writeText(c);toast('نُسخ الرمز. الصقه في رسالة إلى نفسك')}catch{ask(`<h2>رمز النسخة</h2><textarea id="f-c" rows="6" readonly dir="ltr">${esc(c)}</textarea><button class="gold">إغلاق</button>`,()=>{});$('#f-c').select()}},
+  restore(){ask(`<h2>استعادة نسخة</h2><label for="f-c">الصق هنا الرمز أو رسالة النسخة كاملة. سيحل ما فيها محل الإنجاز المسجل على هذا الهاتف.</label><textarea id="f-c" rows="5" dir="ltr" required></textarea><p id="f-e" class="soft"></p><button class="gold">استعادة</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
     try{adopt(decode($('#f-c',d).value),'استُعيد إنجازك')}
-    catch{$('#f-e',d).textContent='الرمز غير صحيح أو ناقص. انسخه كاملًا من بدايته KH2.';return false}})},
+    catch{$('#f-e',d).textContent='الرمز غير صحيح أو ناقص. انسخ الرسالة كاملة ثم الصقها.';return false}})},
   reset(){const full=!current();ask(`<h2>${full?'ختمة جديدة':'إعادة الختمة من أولها'}</h2><p>${full?'يُحفظ ملخص هذه الختمة في «ختمات سابقة»، وتبدأ من أولها.':`${free()?`قرأت ${ar(pct())}٪ من القرآن.`:`أتممت ${ar(doneCount())} من ${cnt(K.plan,'','','أوراد','وردًا')}.`} يُحفظ ملخصها في «ختمات سابقة»، ويُمحى تقدمها وتبدأ من أولها.`}</p>${planPick(K.plan)}${goalForm(K.goal&&{t:K.goal.t,n:K.goal.n},free())}<button class="gold">إعادة الختمة</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
     const g=goalRead(d);if(g===false)return false;const p=+$('[name=plan]:checked',d).value,e=lastRead(),q=sums();if(e)K.history.push({ay:q.ay,start:K.start,end:e,total:diff(e,K.start)+1,done:doneCount(),nights:q.nights,best:q.best,plan:K.plan});
     if(isKind(K.name))K.name=KINDS[p].name;
@@ -704,9 +728,10 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=22, UPDATED='khatma-updated', SEEN='khatma-seen';
+const VERSION=23, UPDATED='khatma-updated', SEEN='khatma-seen';
 // أهم ما يعني القارئ في كل نسخة. تُعرض بعد التحديث من النسخة التي كان عليها
 const CHANGES=[
+  [23,'تذكير كل أسبوعين بحفظ نسخة من إنجازك، وزر لإرسالها إلى نفسك في واتساب أو غيره.'],
   [22,'حديث «الحالّ المرتحل» في الختمة المرتبة، عند اختيارها وبعد إتمام وردها وعند ختمها.'],
   [21,'الحديث يظهر تحت نوع الختمة عند اختياره، وفي شاشة الورد بعد إتمامه.'],
   [20,'لمس النصوص أثناء القراءة لا يفتح بحث جوجل، والرقم الجديد في الخانات يحل محل القديم.'],
