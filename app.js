@@ -222,6 +222,35 @@ const keep={
 $('#bak-go').onclick=()=>navigator.share?acts.share():acts.backup();
 $('#bak-x').onclick=()=>{keep.put({until:Date.now()+keep.LATER*keep.DAY});banner()};
 
+// التذكير اليومي: موعد متكرر في تقويم الهاتف، ينتهي مع الختمة. لا خادم ولا إشعارات من التطبيق نفسه
+const bell={
+  KEY:'khatma-remind',SITE:'https://khatmat.github.io/',
+  get(){try{const o=JSON.parse(localStorage.getItem(this.KEY));return obj(o)?o:{}}catch{return{}}},
+  id:()=>K.id+'/'+K.start,
+  time(){return this.get()[this.id()]||''},
+  put(t){try{localStorage.setItem(this.KEY,JSON.stringify({[this.id()]:t,...Object.fromEntries(Object.entries(this.get()).filter(([k])=>k!==this.id()&&S.list.some(x=>k===x.id+'/'+x.start)))}))}catch{}},
+  // ليلة الموعد أو يومه بحساب الختمة نفسها: مساء اليوم من ليلة الغد
+  keyAt:d=>{const x=new Date(d);if(K.day){if(x.getHours()<3)x.setDate(x.getDate()-1)}else if(x.getHours()>=12)x.setDate(x.getDate()+1);return keyOf(x)},
+  plan(t){                                     // {first,n}: أول موعد، وعدد المواعيد (صفر: بلا نهاية)
+    const[h,m]=t.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);if(d<=new Date())d.setDate(d.getDate()+1);
+    let end=null,done=false;
+    if(!free()){const p=pace();end=p.steady.k;done=p.now}else{const g=daily();if(g&&!g.late){end=g.end;done=g.done}}
+    if(done&&this.keyAt(d)===tonight())d.setDate(d.getDate()+1);
+    return{first:d,n:end?Math.max(1,diff(end,this.keyAt(d))+1):0};
+  },
+  stamp:d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`,
+  event(t){const{first,n}=this.plan(t),to=new Date(first);to.setMinutes(to.getMinutes()+15);
+    return{from:this.stamp(first),to:this.stamp(to),rule:'FREQ=DAILY'+(n?`;COUNT=${n}`:''),title:`وردك من القرآن الكريم: ${K.name}`,text:`افتح تطبيق ختمات: ${this.SITE}`}},
+  google(t){const e=this.event(t),q=new URLSearchParams({action:'TEMPLATE',text:e.title,details:e.text,dates:`${e.from}/${e.to}`,recur:'RRULE:'+e.rule});
+    try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(z)q.set('ctz',z)}catch{}return'https://calendar.google.com/calendar/render?'+q},
+  ics(t){                                      // بلا منطقة زمنية: يبقى الموعد في الساعة نفسها أينما سافر القارئ
+    const e=this.event(t),x=s=>s.replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n'),enc=new TextEncoder();
+    const fold=l=>{let o='',b=0;for(const c of l){const w=enc.encode(c).length;if(b+w>70){o+='\r\n ';b=1}o+=c;b+=w}return o};
+    return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//khatmat//AR','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',`UID:${this.id().replace(/\W/g,'')}@khatmat.github.io`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART:${e.from}`,`DTEND:${e.to}`,`RRULE:${e.rule}`,`SUMMARY:${x(e.title)}`,`DESCRIPTION:${x(e.text)}`,`URL:${this.SITE}`,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${x(e.title)}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'},
+  file(t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([this.ics(t)],{type:'text/calendar;charset=utf-8'}));a.download='wird.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)},
+  say(t){if(!/^\d\d:\d\d$/.test(t))return'اختر الوقت.';const{first,n}=this.plan(t),f=d=>fmt(keyOf(d),{weekday:'long',day:'numeric',month:'long'}),l=new Date(first);l.setDate(l.getDate()+n-1);
+    return n===1?`تذكير واحد ${f(first)}.`:`يبدأ ${f(first)}، ${n?`وينتهي مع الختمة ${f(l)}`:'ويستمر حتى تحذفه من التقويم، فليس لهذه الختمة موعد'}.`}
+};
 const LEAST={57:100,30:200,6:1000}, nLayin2=n=>cnt(n,'','','ليال','ليلة');
 const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس على ترتيب المصحف، بهدف يومي تحدده أو بلا هدف':`${nAya(LEAST[p])} فأكثر كل ليلة، نحو ${nPg(avgP(p))}.<br>مدتها ${nLayin2(p)}`}</small></span></label>`;
 const planPick=on=>`<fieldset><legend>نوع الختمة</legend><div class="pair" role="group" aria-label="${PAIR}"><p><b>${PAIR}</b><small>تقرأ كل ليلة من أول المصحف ومن آخره حتى يلتقي الطرفان. اختر مقدارها:</small></p>${ORDER.filter(p=>p!==FREE).map(p=>planCard(p,p===on)+`<div class="why" data-why="${p}" ${p===on?'':'hidden'}>${hadith(p)}</div>`).join('')}</div>${planCard(FREE,on===FREE)}<div class="why" data-why="${FREE}" ${on===FREE?'':'hidden'}>${hadith(FREE)}</div></fieldset>`;
@@ -257,6 +286,8 @@ function viewStart(){
   ${offline.on?'<div id="net" class="net" style="margin:0"></div>':''}</div>`;
 }
 const chips=()=>`<div class="chips" role="group" aria-label="الختمات">${S.list.map(k=>`<button data-act="pick" data-id="${k.id}" ${kc(k)} aria-pressed="${k===K}">${ribbon}<span>${esc(k.name)}</span><small>${k.plan===FREE?ar(using(k,pct))+'٪':`${ar(Object.keys(k.done).length)}/${ar(k.plan)}`}</small></button>`).join('')}<button data-act="add">+ ختمة</button></div>`;
+const clock=t=>{const[h,m]=t.split(':').map(Number);return`${ar(h%12||12)}:${ar(m).padStart(2,'٠')} ${h<12?'صباحًا':'مساءً'}`};
+const bellLink=()=>bell.time()?'':`<button class="link" style="text-align:center" data-act="bell">ذكّرني بوردي كل ${W().each}</button>`;
 function paceView(p){
   let h,s='';
   if(p.delta<0){const b=-p.delta;h=`متأخر ${nLayin(b)}`;
@@ -279,7 +310,7 @@ function viewHome(){
   <p class="soft">${nAya(L)}، ${nPg(pg)}${short(n)?'. وتتم المئة باحتساب الفاتحة':''}</p>
   ${i?`<div class="pos"><p>بلغتَ ${nameOf(w.ay[i-1])}، وبقي ${nAya(L-i)}</p><div class="bar"><i style="width:${i/L*100}%"></i></div></div>`:''}
   <div class="go"><button class="gold" data-act="read" data-n="${n}">${i?'تابع القراءة':p.now?'اقرأ الورد التالي':'اقرأ'}</button>
-  <button class="line" data-act="finish" data-n="${n}">${p.now?'أتممتُ هذا الورد أيضًا':'أتممتُ الورد'}</button></div></section>
+  <button class="line" data-act="finish" data-n="${n}">${p.now?'أتممتُ هذا الورد أيضًا':'أتممتُ الورد'}</button>${bellLink()}</div></section>
   ${paceView(p)}${canSave?'':'<p class="note">تعذّر الحفظ على هذا المتصفح. لعلك في نافذة خاصة.</p>'}<div id="net" class="net"></div>`;
 }
 function viewDaily(g){                         // ورد اليوم في الختمة المرتبة ذات الهدف
@@ -291,7 +322,7 @@ function viewDaily(g){                         // ورد اليوم في الخ�
   <section class="wird"><dl><div><dt>موضعك</dt><dd>${nameOf(PL()[0].ay[i])}</dd></div></dl>
   <p class="soft">صفحة ${ar(g.cur)}، الجزء ${ar(juzOf(PL()[0].ay[i]))}. قرأت ${ar(pct())}٪ من القرآن الكريم.</p>
   <div class="pos"><p>${g.done?(g.extra?`وزدت على وردك ${nPgs(g.extra)}`:`وردك التالي ${nPg(g.next)}`):`بقي من ورد ${now} ${nPg(g.togo)}`}</p><div class="bar"><i style="width:${g.done?100:(i-g.base)/(g.to-g.base)*100}%"></i></div></div>
-  <div class="go"><button class="gold" data-act="read" data-n="1">${g.done?'اقرأ المزيد':i>g.base?'تابع القراءة':`اقرأ ورد ${now}`}</button>${g.done?'':`<button class="line" data-act="today">أتممتُ ورد ${now}</button>`}<button class="link" style="text-align:center" data-act="page">حدّد موضعي برقم الصفحة</button></div></section>
+  <div class="go"><button class="gold" data-act="read" data-n="1">${g.done?'اقرأ المزيد':i>g.base?'تابع القراءة':`اقرأ ورد ${now}`}</button>${g.done?'':`<button class="line" data-act="today">أتممتُ ورد ${now}</button>`}<button class="link" style="text-align:center" data-act="page">حدّد موضعي برقم الصفحة</button>${bellLink()}</div></section>
   <section class="pace"><h2>${goalT(K.goal)}</h2><p class="soft">${K.goal.t==='p'?'وردك ثابت، وموعد الختم يتبع قراءتك.':'موعدك ثابت، ووردك يتبع ما بقي من الأيام.'}</p>
   <dl class="when"><div><dt>${K.goal.t==='p'?'الختم المتوقع':'موعد الختم'}</dt><dd>${laylaD(g.end)}</dd></div><div><dt>الباقي</dt><dd>${nPg(g.rest)} في ${nLayin(diff(g.end,t)+(g.done?0:1))}</dd></div></dl><button class="line" data-act="goal">تعديل الهدف</button></section>
   ${canSave?'':'<p class="note">تعذّر الحفظ على هذا المتصفح. لعلك في نافذة خاصة.</p>'}<div id="net" class="net"></div>`;
@@ -304,7 +335,7 @@ function viewFree(){
   <button class="mihrab" data-act="table" aria-label="نجمة لكل جزء أتممته، افتح الفهرس">${mihrab()}</button></section>
   <section class="wird"><dl><div><dt>موضعك</dt><dd>${nameOf(k)}</dd></div></dl><p class="soft">الجزء ${ar(juzOf(k))}، وقرأت ${nAyat(i)} من ${ar(6236)} (${ar(pct())}٪)${K.log[t]?`، منها ${ar(K.log[t])} ${W().now}`:''}</p>
   <div class="pos"><div class="bar"><i style="width:${i/6236*100}%"></i></div></div>
-  <div class="go"><button class="gold" data-act="read" data-n="1">${i?'تابع القراءة':'اقرأ'}</button><button class="line" data-act="page">حدّد موضعي برقم الصفحة</button></div></section>
+  <div class="go"><button class="gold" data-act="read" data-n="1">${i?'تابع القراءة':'اقرأ'}</button><button class="line" data-act="page">حدّد موضعي برقم الصفحة</button>${bellLink()}</div></section>
   <section class="pace">${g?`<h2>مضى موعد الختم الذي حددته</h2><p class="soft">بقي ${nPg(g.rest)}. حدّد لها هدفًا جديدًا يناسبك.</p>`:got&&days>=3?`<h2>${nAya(Math.round(rate))} ${W().one}</h2><p class="soft">هذا متوسط قراءتك منذ بدأت، ولا موعد لهذه الختمة.</p><dl class="when"><div><dt>الختم بهذه الوتيرة</dt><dd>${laylaD(add(t,Math.ceil((6236-i)/rate)))}</dd></div><div><dt>${K.day?'أيام القراءة':'ليالي القراءة'}</dt><dd>${ar(Object.keys(K.log).length)} من ${ar(days)}</dd></div></dl>`
   :`<h2>لا موعد لهذه الختمة</h2><p class="soft">اقرأ ما شئت متى شئت. وبعد أيام من القراءة يظهر هنا متوسطك والموعد المتوقع لختمك.</p>`}<button class="line" data-act="goal">حدّد هدفًا يوميًا</button></section>
   ${canSave?'':'<p class="note">تعذّر الحفظ على هذا المتصفح. لعلك في نافذة خاصة.</p>'}<div id="net" class="net"></div>`;
@@ -346,6 +377,7 @@ function viewStats(){
   <section class="sec" style="padding-top:0"><h2>آيات كل ${W().each}</h2>${q.N?barsV(q,K.start):''}<p class="soft">${free()&&q.N?(q.N===1?`قرأت في ${K.day?'يومك الأول':'ليلتك الأولى'}.`:`قرأت في ${ar(q.nights)} من ${nLayin(q.N)}.`):!q.N?'يظهر هنا ما قرأته.':q.missed?`${W().miss} ${nLay(q.missed)} من ${ar(q.N)}${step(q.N)===1?'، وهي المعلّمة بالأحمر':''}.`:W().none+'.'}</p></section>
   ${K.history.length?`<section class="sec"><h2>ختمات سابقة</h2>${histV()}</section>`:''}
   <section class="sec"><h2>العمل دون نت</h2><div id="net" class="net" style="margin:0"></div><button class="line" data-act="help">طريقة التثبيت على الهاتف</button></section>
+  ${current()?`<section class="sec"><h2>التذكير بالورد</h2><p class="soft">${bell.time()?`اخترت التذكير الساعة ${clock(bell.time())}. ويمكنك تغييره أو حذفه من تقويم هاتفك.`:`موعد متكرر في تقويم هاتفك ينبهك إلى وردك كل ${W().each}.`}</p><button class="line" data-act="bell">${bell.time()?'اختيار وقت آخر':'اختيار الوقت'}</button></section>`:''}
   <section class="sec"><h2>نسخة احتياطية</h2><p class="soft">إنجازك في كل الختمات محفوظ على هذا الهاتف وحده. أرسل نسخة منه إلى نفسك، تستعده بها إن ضاع هاتفك أو غيّرته.${keep.last(' آخر نسخة ')?keep.last(' آخر نسخة ')+'.':''}</p>${navigator.share?'<button class="line" data-act="share">مشاركة نسخة</button>':''}<div class="two"><button class="line" data-act="backup">نسخ الرمز</button><button class="line" data-act="restore">استعادة</button></div></section>
   ${offline.on?`<section class="sec"><h2>التحديثات</h2><p class="soft">النسخة ${ar(VERSION)}. يظهر إشعار أعلى التطبيق عند صدور نسخة جديدة وأنت متصل بالإنترنت.</p><div class="two"><button class="line" data-act="check">البحث عن تحديث</button><button class="line" data-act="news">ما الجديد</button></div></section>`:''}
   <section class="sec"><h2>المشكلات والمقترحات</h2><p class="soft">وجدت خطأ في صفحة أو مشكلة في التطبيق، أو عندك فكرة تنفع غيرك؟ اكتب لنا.</p><button class="line" data-act="mail">أبلغ عن مشكلة أو اقترح</button></section>
@@ -511,6 +543,12 @@ const acts={
     try{await navigator.share({title:'نسخة ختمات',text})}catch(e){if(e.name!=='AbortError')acts.backup();return}
     keep.mark();if(tab==='stats')render();toast('تأكد أن الرسالة وصلتك')},
   async backup(){const c=encode();keep.mark();if(tab==='stats')render();try{await navigator.clipboard.writeText(c);toast('نُسخ الرمز. الصقه في رسالة إلى نفسك')}catch{ask(`<h2>رمز النسخة</h2><textarea id="f-c" rows="6" readonly dir="ltr">${esc(c)}</textarea><button class="gold">إغلاق</button>`,()=>{});$('#f-c').select()}},
+  bell(){const was=bell.time();ask(`<h2>التذكير بالورد</h2><label for="f-t">أي وقت يناسبك كل ${W().each}؟</label><input id="f-t" type="time" required value="${was||'21:00'}"><p id="f-w" class="soft" role="status"></p>
+    <p class="soft">يُحفظ موعدًا متكررًا في تقويم هاتفك. ${iOS?'':'وفي تقويم جوجل يصلك التنبيه قبل الموعد غالبًا، ويمكنك تغيير ذلك قبل الحفظ.'}${was?' وإن كنت حفظت موعدًا من قبل فاحذفه من التقويم حتى لا يتكرر التنبيه.':''}</p>
+    <button class="gold" value="${iOS?'file':'google'}">${iOS?'أضفه إلى التقويم':'احفظه في تقويم جوجل'}</button><button class="line" value="${iOS?'google':'file'}">${iOS?'تقويم جوجل':'تقويم آخر'}</button><button type="button" class="line" data-no>إلغاء</button>`,(d,b)=>{
+    const t=$('#f-t',d).value;if(b?.value==='google'||(!b?.value&&!iOS))window.open(bell.google(t),'_blank','noopener');else bell.file(t);
+    bell.put(t);render();toast('أكمل الحفظ في التقويم')});
+    const i=$('#f-t',dlg),w=()=>$('#f-w',dlg).textContent=bell.say(i.value);i.oninput=w;w()},
   restore(){ask(`<h2>استعادة نسخة</h2><label for="f-c">الصق هنا الرمز أو رسالة النسخة كاملة. سيحل ما فيها محل الإنجاز المسجل على هذا الهاتف.</label><textarea id="f-c" rows="5" dir="ltr" required></textarea><p id="f-e" class="soft"></p><button class="gold">استعادة</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
     try{adopt(decode($('#f-c',d).value),'استُعيد إنجازك')}
     catch{$('#f-e',d).textContent='الرمز غير صحيح أو ناقص. انسخ الرسالة كاملة ثم الصقها.';return false}})},
@@ -728,9 +766,10 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=23, UPDATED='khatma-updated', SEEN='khatma-seen';
+const VERSION=24, UPDATED='khatma-updated', SEEN='khatma-seen';
 // أهم ما يعني القارئ في كل نسخة. تُعرض بعد التحديث من النسخة التي كان عليها
 const CHANGES=[
+  [24,'زر «ذكّرني بوردي» يضيف موعدًا يوميًا إلى تقويم هاتفك في الوقت الذي تختاره.'],
   [23,'تذكير كل أسبوعين بحفظ نسخة من إنجازك، وزر لإرسالها إلى نفسك في واتساب أو غيره.'],
   [22,'حديث «الحالّ المرتحل» في الختمة المرتبة، عند اختيارها وبعد إتمام وردها وعند ختمها.'],
   [21,'الحديث يظهر تحت نوع الختمة عند اختياره، وفي شاشة الورد بعد إتمامه.'],
