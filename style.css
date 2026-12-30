@@ -263,3 +263,4 @@ input,textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:d
 .start .mihrab svg{width:clamp(16px,4.6vw,22px);height:clamp(16px,4.6vw,22px)}
 .start{gap:14px}
 @media (max-height:720px){.start .mihrab svg{width:12px;height:12px}.start .mihrab .big svg{width:30px;height:30px}}
+.why .ex{margin:4px 0 6px;font-size:14.5px}

@@ -13,11 +13,11 @@ const cnt=(n,one,two,few,many)=>{
 const DAYW={now:'اليوم',each:'يوم',lbl:'يوم ',miss:'فاتك',none:'لم يفتك يوم',one:'في اليوم',plural:'الأيام'},
   NIGHTW={now:'الليلة',each:'ليلة',lbl:'ليلة ',miss:'فاتتك',none:'لم تفتك ليلة',one:'في الليلة',plural:'الليالي'};
 const W=()=>K.day?DAYW:NIGHTW;
-const nLay=n=>K.day?cnt(n,'يوم واحد','يومان','أيام','يومًا'):cnt(n,'ليلة واحدة','ليلتان','ليالٍ','ليلة');
-const nLayin=n=>K.day?cnt(n,'يوم واحد','يومين','أيام','يومًا'):cnt(n,'ليلة واحدة','ليلتين','ليالٍ','ليلة');
+const nLay=n=>K.day?cnt(n,'يوم واحد','يومان','أيام','يومًا'):cnt(n,'ليلة واحدة','ليلتان','ليال','ليلة');
+const nLayin=n=>K.day?cnt(n,'يوم واحد','يومين','أيام','يومًا'):cnt(n,'ليلة واحدة','ليلتين','ليال','ليلة');
 const nAya=n=>cnt(n,'آية واحدة','آيتان','آيات','آية');
 const nAyat=n=>cnt(n,'آية واحدة','آيتين','آيات','آية');
-const bi=x=>(/^[٠-٩]/.test(x)?'بـ':'ب')+x;                    // «بليلتين» و«بـ٣ ليالٍ»
+const bi=x=>(/^[٠-٩]/.test(x)?'بـ':'ب')+x;                    // «بليلتين» و«بـ٣ ليال»
 const nPg=n=>cnt(n,'صفحة واحدة','صفحتان','صفحات','صفحة'), nPgs=n=>cnt(n,'صفحة واحدة','صفحتين','صفحات','صفحة');
 
 /* ---------- الليلة من الظهر إلى الظهر، وتُنسب إلى اليوم الذي يليها (ليلة السبت مساء الجمعة). وختمة النهار يومها من الثالثة فجرًا ---------- */
@@ -63,9 +63,12 @@ const KINDS={
     h:'«مَنْ قَامَ بِعَشْرِ آيَاتٍ لَمْ يُكْتَبْ مِنَ الْغَافِلِينَ، وَمَنْ قَامَ بِمِائَةِ آيَةٍ كُتِبَ مِنَ الْقَانِتِينَ، وَمَنْ قَامَ بِأَلْفِ آيَةٍ كُتِبَ مِنَ الْمُقَنْطِرِينَ»'}
 };
 const FREE=1; // الختمة المرتبة (كان اسمها الحرة): ورد واحد هو المصحف كله على ترتيبه، بهدف يومي اختياري
-KINDS[FREE]={name:'ختمة مرتبة'};
+KINDS[FREE]={name:'ختمة مرتبة',who:'عن ابن عباس رضي الله عنهما، قال: قال رجل: يا رسول الله، أيُّ العمل أحبُّ إلى الله؟ قال:',
+  h:'«الْحَالُّ الْمُرْتَحِلُ». قَالَ: وَمَا الْحَالُّ الْمُرْتَحِلُ؟ قَالَ: «الَّذِي يَضْرِبُ مِنْ أَوَّلِ الْقُرْآنِ إِلَى آخِرِهِ، كُلَّمَا حَلَّ ارْتَحَلَ»',
+  src:'أخرجه الترمذي (٢٩٤٨) وقال: إسناده ليس بالقوي. وأخرجه الحاكم، وقوّاه ابن الجزري بطرقه.',
+  ex:'قال ابن الجزري في معناه: «الذي حلَّ في قراءته آخرَ الختمة وارتحل إلى ختمة أخرى».'};
 const ORDER=[57,30,6,FREE], isKind=n=>ORDER.some(p=>KINDS[p].name===n);
-const hadith=p=>!KINDS[p].h?'':`<p class="soft">${KINDS[p].who}</p><blockquote class="hadith">${KINDS[p].h}</blockquote><p class="soft">${KINDS[p].src}</p>`;
+const hadith=p=>!KINDS[p].h?'':`<p class="soft">${KINDS[p].who}</p><blockquote class="hadith">${KINDS[p].h}</blockquote>${KINDS[p].ex?`<p class="ex">${KINDS[p].ex}</p>`:''}<p class="soft">${KINDS[p].src}</p>`;
 const SHORT=PLANS[57].flatMap((w,i)=>w.ay.length<100?[i+1]:[]);      // أوراد تكتمل مئتها بالفاتحة
 const short=n=>K.plan===57&&SHORT.includes(n);
 const avgA=p=>Math.round(6236/p), avgP=p=>Math.round(604/p);
@@ -199,9 +202,9 @@ function banner(){                            // شريط التثبيت: يظه
 $('#inst-go').onclick=()=>MOVED?acts.move():installEvt?acts.install():acts.help();
 $('#inst-x').onclick=()=>hideBanner(14);
 
-const LEAST={57:100,30:200,6:1000}, nLayin2=n=>cnt(n,'','','ليالٍ','ليلة');
+const LEAST={57:100,30:200,6:1000}, nLayin2=n=>cnt(n,'','','ليال','ليلة');
 const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس على ترتيب المصحف، بهدف يومي تحدده أو بلا هدف':`${nAya(LEAST[p])} فأكثر كل ليلة، نحو ${nPg(avgP(p))}.<br>مدتها ${nLayin2(p)}`}</small></span></label>`;
-const planPick=on=>`<fieldset><legend>نوع الختمة</legend><div class="pair" role="group" aria-label="${PAIR}"><p><b>${PAIR}</b><small>تقرأ كل ليلة من أول المصحف ومن آخره حتى يلتقي الطرفان. اختر مقدارها:</small></p>${ORDER.filter(p=>p!==FREE).map(p=>planCard(p,p===on)+`<div class="why" data-why="${p}" ${p===on?'':'hidden'}>${hadith(p)}</div>`).join('')}</div>${planCard(FREE,on===FREE)}</fieldset>`;
+const planPick=on=>`<fieldset><legend>نوع الختمة</legend><div class="pair" role="group" aria-label="${PAIR}"><p><b>${PAIR}</b><small>تقرأ كل ليلة من أول المصحف ومن آخره حتى يلتقي الطرفان. اختر مقدارها:</small></p>${ORDER.filter(p=>p!==FREE).map(p=>planCard(p,p===on)+`<div class="why" data-why="${p}" ${p===on?'':'hidden'}>${hadith(p)}</div>`).join('')}</div>${planCard(FREE,on===FREE)}<div class="why" data-why="${FREE}" ${on===FREE?'':'hidden'}>${hadith(FREE)}</div></fieldset>`;
 // الحديث يظهر تحت النوع المختار مباشرة، في شاشة البداية وفي نافذة «+ ختمة»
 document.addEventListener('change',e=>{if(e.target.name==='plan')for(const x of e.target.closest('fieldset').querySelectorAll('[data-why]')){x.hidden=x.dataset.why!==e.target.value;if(!x.hidden)requestAnimationFrame(()=>x.scrollIntoView({block:'nearest'}))}});
 const beginT=()=>free()?'ابدأ الختمة المرتبة':'ابدأ من '+layla(tonight());
@@ -264,6 +267,7 @@ function viewDaily(g){                         // ورد اليوم في الخ�
   return`<div class="top"><h1>${APP}</h1><p class="soft">${esc(laylaD(t))}</p></div>${chips()}
   <section class="hero"><div><p>${g.done?`أتممت ورد ${now}`:`ورد ${now}`}</p><span class="n ${g.n>99?'s':''}">${ar(g.n)}</span><p class="soft">${g.n>1?`${word(g.n)}، من ${ar(g.p0)} إلى ${ar(g.p1)}`:`صفحة، وهي صفحة ${ar(g.p0)}`}</p></div>
   <button class="mihrab" data-act="table" aria-label="نجمة لكل جزء أتممته، افتح الفهرس">${mihrab()}</button></section>
+  ${g.done?`<section class="why now">${hadith(FREE)}</section>`:''}
   <section class="wird"><dl><div><dt>موضعك</dt><dd>${nameOf(PL()[0].ay[i])}</dd></div></dl>
   <p class="soft">صفحة ${ar(g.cur)}، الجزء ${ar(juzOf(PL()[0].ay[i]))}. قرأت ${ar(pct())}٪ من القرآن الكريم.</p>
   <div class="pos"><p>${g.done?(g.extra?`وزدت على وردك ${nPgs(g.extra)}`:`وردك التالي ${nPg(g.next)}`):`بقي من ورد ${now} ${nPg(g.togo)}`}</p><div class="bar"><i style="width:${g.done?100:(i-g.base)/(g.to-g.base)*100}%"></i></div></div>
@@ -334,6 +338,7 @@ function viewDone(){
   <p style="font-size:18px">أتممت «${esc(K.name)}» في ${nLayin(total)}${!aim?'':d>0?`، قبل موعدك ${bi(nLayin(d))}`:d<0?`، بعد موعدك ${bi(nLayin(-d))}`:'، على موعدك تمامًا'}.</p>
   <p class="soft">من ${laylaD(K.start)} إلى ${laylaD(e)}</p>
   <p class="hadith">اللهم اجعل القرآن الكريم ربيع قلوبنا ونور صدورنا</p>
+  ${free()?`<div class="why now">${hadith(FREE)}</div>`:''}
   <div class="figs">${fig(ar(6236),'آية')}${fig(ar(q.nights),K.day?'يوم قراءة':'ليلة قراءة')}${fig(ar(q.best),K.day?'أطول تتابع بالأيام':'أطول تتابع بالليالي')}${fig(ar(q.max),'أكثر ما قرأت '+W().one)}</div>
   <div style="width:100%">${barsV(q,K.start)}</div><p class="soft">${free()?'':q.missed?`${W().miss} ${nLay(q.missed)}.`:W().none+'.'}</p>
   <button class="gold" data-act="reset">إعادة الختمة</button></div>
@@ -462,7 +467,7 @@ const acts={
   goal(){const R=605-pageOf(posOf(1)-(K.log[tonight()]||0)),g=K.goal&&(K.goal.t==='p'?{t:'p',n:Math.min(R,K.goal.n)}:{t:'d',n:Math.min(R,Math.max(1,diff(K.goal.end,tonight())+1))});ask(`<h2>هدف القراءة</h2><p class="soft">الباقي من المصحف ${nPg(R)}${K.log[tonight()]?`، ومنها ما قرأته ${W().now}`:''}. تغيير الهدف لا يمس موضعك ولا سجلك.</p>${goalForm(g,true,R)}<button class="gold">حفظ الهدف</button>${K.goal?'<button class="line" value="none" formnovalidate>القراءة بلا هدف</button>':''}<button type="button" class="line" data-no>إلغاء</button>`,(d,b)=>{
     const u=undoable(),n=b?.value==='none'?null:goalRead(d);if(n===false)return false;goalSet(K,n);save();render();toast(n?'حُفظ الهدف':'أُزيل الهدف، وبقي موضعك وسجلك',u)})},
   news(){whatsNew(0)},
-  today(){const g=daily();if(!g||g.late||g.done)return;const u=undoable();setPos(1,g.to);render();if(!current())scrollTo(0,0);toast(current()?`سُجّل إتمام ورد ${W().now}`:'سُجّل إتمام الختمة',u)},
+  today(){const g=daily();if(!g||g.late||g.done)return;const u=undoable();setPos(1,g.to);render();if(tab==='home')scrollTo(0,0);toast(current()?`سُجّل إتمام ورد ${W().now}`:'سُجّل إتمام الختمة',u)},
   help(){tab='help';try{history.replaceState(null,'','#install')}catch{}render();scrollTo(0,0)},
   back(){go('home')},
   mail(){mail.open()},
@@ -699,9 +704,10 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=21, UPDATED='khatma-updated', SEEN='khatma-seen';
+const VERSION=22, UPDATED='khatma-updated', SEEN='khatma-seen';
 // أهم ما يعني القارئ في كل نسخة. تُعرض بعد التحديث من النسخة التي كان عليها
 const CHANGES=[
+  [22,'حديث «الحالّ المرتحل» في الختمة المرتبة، عند اختيارها وبعد إتمام وردها وعند ختمها.'],
   [21,'الحديث يظهر تحت نوع الختمة عند اختياره، وفي شاشة الورد بعد إتمامه.'],
   [20,'لمس النصوص أثناء القراءة لا يفتح بحث جوجل، والرقم الجديد في الخانات يحل محل القديم.'],
   [19,'صار اسم التطبيق «ختمات»، وفيه نوعان: «ختمة البداية والنهاية» بمقاديرها الثلاثة، و«ختمة مرتبة».'],
