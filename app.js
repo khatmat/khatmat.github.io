@@ -188,7 +188,8 @@ const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.us
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let installEvt=null;
 // كروم يطلق هذا الحدث بعد لمسة ونحو ٣٠ ثانية من التصفح؛ نمنع إشعاره ونعرض زر «تثبيت» في الشريط العلوي بدلًا منه
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;banner();if(tab==='help')render()});
+// ولا يُطلق إلا والتطبيق غير مثبّت: فإن أُخفي الشريط لأنه ثُبّت من قبل ثم حُذف، عاد. أما الإخفاء بزر الإغلاق (١٤ يومًا) فيبقى
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;try{if(+localStorage.getItem(HIDE)>Date.now()+15*864e5)localStorage.removeItem(HIDE)}catch{}banner();if(tab==='help')render()});
 addEventListener('appinstalled',()=>{installEvt=null;hideBanner(3650);if(tab==='help')render();toast('ثُبّت التطبيق. افتحه من الشاشة الرئيسية')});
 const HIDE='khatma-install-hide';
 const hideBanner=days=>{try{localStorage.setItem(HIDE,Date.now()+days*864e5)}catch{}$('#inst').hidden=true};
@@ -766,9 +767,10 @@ const mail={
 addEventListener('online',()=>mail.flush());
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=24, UPDATED='khatma-updated', SEEN='khatma-seen';
+const VERSION=25, UPDATED='khatma-updated', SEEN='khatma-seen';
 // أهم ما يعني القارئ في كل نسخة. تُعرض بعد التحديث من النسخة التي كان عليها
 const CHANGES=[
+  [25,'إذا حذفت التطبيق من هاتفك ثم فتحت رابطه، عاد زر التثبيت إلى أعلى الصفحة.'],
   [24,'زر «ذكّرني بوردي» يضيف موعدًا يوميًا إلى تقويم هاتفك في الوقت الذي تختاره.'],
   [23,'تذكير كل أسبوعين بحفظ نسخة من إنجازك، وزر لإرسالها إلى نفسك في واتساب أو غيره.'],
   [22,'حديث «الحالّ المرتحل» في الختمة المرتبة، عند اختيارها وبعد إتمام وردها وعند ختمها.'],
